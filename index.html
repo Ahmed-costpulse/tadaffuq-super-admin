@@ -241,6 +241,7 @@
                 <th>الشركة</th>
                 <th>الدور</th>
                 <th>الحالة</th>
+                <th>حد الأنشطة</th>
                 <th>تحكم</th>
               </tr>
             </thead>
@@ -327,6 +328,7 @@ const $ = id => document.getElementById(id);
 
 let saCompanies = [];
 let saSeats = [];
+let saLimits = [];
 let saDevices = [];
 let saAlerts = [];
 let saLogs = [];
@@ -429,12 +431,13 @@ async function bootSa(){
 async function refreshAllSa(){
   showSaBanner('جاري تحميل بيانات الشيت من Supabase...', 'info');
   try {
-    const [cRes, uRes, dRes, aRes, lRes] = await Promise.all([
+    const [cRes, uRes, dRes, aRes, lRes, limRes] = await Promise.all([
       sb.from('companies').select('*').order('created_at', {ascending: false}),
       sb.from('company_users').select('*').order('created_at', {ascending: false}),
       sb.from('user_devices').select('*').order('last_seen_at', {ascending: false}),
       sb.from('admin_notifications').select('*').order('created_at', {ascending: false}).limit(150),
-      sb.from('access_logs').select('*').order('created_at', {ascending: false}).limit(200)
+      sb.from('access_logs').select('*').order('created_at', {ascending: false}).limit(200),
+      sb.from('account_limits').select('*')
     ]);
 
     saCompanies = cRes.data || [];
@@ -442,6 +445,7 @@ async function refreshAllSa(){
     saDevices = dRes.data || [];
     saAlerts = aRes.data || [];
     saLogs = lRes.data || [];
+    saLimits = limRes && !limRes.error ? (limRes.data || []) : [];
 
     renderCompanySelect();
     renderAllSheets();
@@ -735,6 +739,24 @@ function renderCompaniesSheet(){
   });
 }
 
+/* ===== حد الأنشطة (الشركات) لكل حساب: الافتراضي 1، وأي رقم أكبر = خطة Pro ===== */
+function maxBusinessesFor(email){
+  const em = String(email || '').trim().toLowerCase();
+  const row = saLimits.find(l => String(l.email || '').trim().toLowerCase() === em);
+  const n = row ? Number(row.max_businesses) : 1;
+  return isFinite(n) && n >= 1 ? Math.round(n) : 1;
+}
+
+async function setBusinessLimit(email, nextValue){
+  const clean = String(email || '').trim().toLowerCase();
+  if (!clean) return;
+  const lim = Math.max(1, Math.round(Number(nextValue) || 1));
+  const {error} = await sb.from('account_limits').upsert({email: clean, max_businesses: lim, updated_at: new Date().toISOString()}, {onConflict: 'email'});
+  if (error) { showSaBanner('خطأ في تحديث حد الأنشطة: ' + error.message, 'err'); return; }
+  await refreshAllSa();
+  showSaBanner('تم تحديث حد الأنشطة للحساب ' + clean + ' إلى ' + lim + (lim === 1 ? ' نشاط (الخطة العادية)' : ' أنشطة'), 'ok');
+}
+
 function renderSeatsSheet(){
   const q = String($('searchBox').value || '').trim().toLowerCase();
   const tb = $('sheetSeatsBody');
@@ -749,6 +771,33 @@ function renderSeatsSheet(){
       '<td class="font-bold">' + companyNameById(s.company_id) + '</td>' +
       '<td class="font-extrabold text-indigo-800">' + s.role.toUpperCase() + '</td>' +
       '<td><span class="px-2 py-0.5 rounded text-[11px] font-bold ' + (active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800') + '">' + (active ? 'مفعل' : 'موقوف') + '</span></td>';
+
+    const bizLimit = maxBusinessesFor(s.email);
+    const tdBiz = document.createElement('td');
+    const bizLab = document.createElement('span');
+    bizLab.className = 'font-extrabold text-indigo-800 ml-1';
+    bizLab.textContent = bizLimit === 1 ? 'نشاط واحد' : (bizLimit + ' أنشطة');
+    const bizPlus = document.createElement('button');
+    bizPlus.type = 'button';
+    bizPlus.className = 'px-1.5 py-0.5 rounded text-[11px] font-extrabold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 ml-1';
+    bizPlus.textContent = '+1';
+    bizPlus.onclick = () => setBusinessLimit(s.email, bizLimit + 1);
+    const bizMinus = document.createElement('button');
+    bizMinus.type = 'button';
+    bizMinus.className = 'px-1.5 py-0.5 rounded text-[11px] font-extrabold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-300 ml-1';
+    bizMinus.textContent = '-1';
+    bizMinus.onclick = () => setBusinessLimit(s.email, bizLimit - 1);
+    const bizExact = document.createElement('button');
+    bizExact.type = 'button';
+    bizExact.className = 'px-1.5 py-0.5 rounded text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 ml-1';
+    bizExact.textContent = 'رقم محدد';
+    bizExact.onclick = async () => {
+      const v = prompt('أقصى عدد أنشطة للحساب ' + s.email + ':', String(bizLimit));
+      if (v === null || v === '') return;
+      await setBusinessLimit(s.email, v);
+    };
+    tdBiz.append(bizLab, bizPlus, bizMinus, bizExact);
+    tr.appendChild(tdBiz);
 
     const td = document.createElement('td');
     const b = document.createElement('button');
