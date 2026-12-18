@@ -3,941 +3,2639 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tadaffuq — سجل الإدارة والرقابة (Sheet View)</title>
-<meta name="theme-color" content="#0f172a">
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<title>تدفق · لوحة إدارة العملاء والاشتراكات (معاينة)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg-canvas: #eef2f6;
-    --bg-card: #ffffff;
-    --grid-line: #cbd5e1;
-    --grid-header: #e2e8f0;
+/* ===== Tadaffuq owner dashboard — preview styles ===== */
+:root {
+  --bg: #f4f6fb;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --line: #e4e9f2;
+  --line-strong: #cfd8e6;
+  --ink: #0f1b2d;
+  --ink-2: #465a75;
+  --ink-3: #7c8ba1;
+  --indigo: #4338ca;
+  --indigo-soft: #eef0ff;
+  --emerald: #047857;
+  --emerald-soft: #e8f7f0;
+  --amber: #b45309;
+  --amber-soft: #fdf3e3;
+  --rose: #be123c;
+  --rose-soft: #fdeef1;
+  --sky: #0369a1;
+  --sky-soft: #e8f4fb;
+  --radius: 14px;
+  --radius-sm: 9px;
+  --shadow: 0 1px 2px rgba(15, 27, 45, .05), 0 8px 24px -12px rgba(15, 27, 45, .18);
+  --shadow-lg: 0 24px 60px -24px rgba(15, 27, 45, .35);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: 'Cairo', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4 { margin: 0; font-weight: 800; letter-spacing: -.2px; }
+p { margin: 0; }
+button { font-family: inherit; cursor: pointer; }
+input, select, textarea { font-family: inherit; font-size: 14px; color: var(--ink); }
+.hidden { display: none !important; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ===== preview bar ===== */
+.preview-bar {
+  display: flex; align-items: center; gap: 10px;
+  background: #1e1b4b; color: #e6e4ff;
+  padding: 8px 16px; font-size: 12.5px; font-weight: 600;
+}
+.pv-dot { width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 0 4px rgba(251,191,36,.18); flex: none; }
+.pv-text { flex: 1; }
+.pv-close { background: none; border: 0; color: #c7c3f5; font-size: 20px; line-height: 1; padding: 0 4px; }
+
+/* ===== shell ===== */
+.app { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
+.sidebar {
+  background: #0f1b2d; color: #dbe3f0;
+  display: flex; flex-direction: column; gap: 18px;
+  padding: 18px 14px; position: sticky; top: 0; height: 100vh;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.brand-mark {
+  width: 38px; height: 38px; border-radius: 11px; flex: none;
+  background: linear-gradient(140deg, #6366f1, #22d3ee);
+  display: grid; place-items: center; font-weight: 900; font-size: 19px; color: #0b1120;
+}
+.brand-txt { display: flex; flex-direction: column; line-height: 1.25; }
+.brand-txt strong { font-size: 16px; color: #fff; }
+.brand-txt span { font-size: 11px; color: #8fa1bb; }
+
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  background: none; border: 0; color: #b8c6da; text-align: right;
+  padding: 10px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 700;
+  transition: background .15s, color .15s;
+}
+.nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+.nav-item.active { background: #fff; color: #0f1b2d; box-shadow: 0 6px 18px -8px rgba(0,0,0,.6); }
+.nav-item .ic { width: 18px; height: 18px; fill: currentColor; opacity: .85; flex: none; }
+.nav-item .lbl { flex: 1; }
+.lbl-short { display: none; }
+.nav-badge {
+  font-size: 11px; font-weight: 800; background: rgba(255,255,255,.12); color: #cbd5e1;
+  border-radius: 999px; padding: 1px 8px; min-width: 22px; text-align: center;
+}
+.nav-item.active .nav-badge { background: #eef2f7; color: #334155; }
+.nav-badge.warn { background: rgba(251,191,36,.18); color: #fcd34d; }
+.nav-badge.danger { background: rgba(244,63,94,.2); color: #fda4af; }
+.nav-item.active .nav-badge.warn { background: var(--amber-soft); color: var(--amber); }
+.nav-item.active .nav-badge.danger { background: var(--rose-soft); color: var(--rose); }
+
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.owner-chip { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.05); border-radius: 11px; padding: 9px 10px; }
+.owner-chip .avatar { width: 32px; height: 32px; border-radius: 9px; background: #334155; color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+.owner-chip strong { display: block; font-size: 12.5px; color: #fff; }
+.owner-chip span { font-size: 10.5px; color: #8fa1bb; direction: ltr; display: block; }
+.side-note { font-size: 10.5px; color: #6f819a; text-align: center; }
+
+.main { display: flex; flex-direction: column; min-width: 0; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 16px 24px; background: rgba(255,255,255,.86); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 15;
+}
+.topbar-title h1 { font-size: 20px; }
+.topbar-title p { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+.topbar-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.search-wrap { position: relative; }
+.search-wrap .ic { position: absolute; inset-inline-start: 10px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: var(--ink-3); }
+.search-wrap input {
+  width: 260px; max-width: 44vw; padding: 9px 34px 9px 12px;
+  border: 1px solid var(--line-strong); border-radius: 10px; background: #fff;
+}
+.search-wrap input:focus { outline: 2px solid #c7d2fe; border-color: var(--indigo); }
+
+.scroll-area { padding: 20px 24px 60px; display: flex; flex-direction: column; gap: 18px; max-width: 1500px; width: 100%; }
+
+/* ===== buttons ===== */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  border-radius: 10px; padding: 8px 13px; font-size: 12.5px; font-weight: 800;
+  border: 1px solid transparent; background: #fff; color: var(--ink); transition: .15s;
+}
+.btn .ic { width: 15px; height: 15px; fill: currentColor; }
+.btn.primary { background: var(--indigo); color: #fff; box-shadow: 0 8px 18px -10px rgba(67,56,202,.9); }
+.btn.primary:hover { background: #3730a3; }
+.btn.ghost { border-color: var(--line-strong); background: #fff; color: var(--ink-2); }
+.btn.ghost:hover { background: var(--surface-2); color: var(--ink); }
+.btn.link { background: none; border: 0; color: var(--indigo); padding: 4px 2px; }
+.btn.link:hover { text-decoration: underline; }
+.btn.icon-only { padding: 8px 10px; }
+.btn.danger { background: var(--rose-soft); color: var(--rose); border-color: #f6c2cd; }
+.btn.danger:hover { background: #fbdde4; }
+.btn.ok { background: var(--emerald-soft); color: var(--emerald); border-color: #b8e6d5; }
+.btn.sm { padding: 5px 9px; font-size: 11.5px; border-radius: 8px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.pill { background: var(--indigo-soft); color: var(--indigo); border-radius: 999px; padding: 0 7px; font-size: 11px; font-weight: 800; }
+
+/* ===== kpi ===== */
+.kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.kpi-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kpi {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+}
+.kpi-label { font-size: 11.5px; font-weight: 800; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
+.kpi-value { font-size: 25px; font-weight: 900; margin-top: 6px; letter-spacing: -.6px; }
+.kpi-value small { font-size: 12px; font-weight: 700; color: var(--ink-3); margin-inline-start: 4px; }
+.kpi-foot { font-size: 11.5px; font-weight: 700; margin-top: 4px; color: var(--ink-3); }
+.kpi-foot.up { color: var(--emerald); }
+.kpi-foot.down { color: var(--rose); }
+.kpi.alert { border-color: #f6c2cd; background: linear-gradient(180deg, #fff, #fff7f9); }
+
+/* ===== cards ===== */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
+.card.flush { padding: 0; overflow: hidden; }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.card-head h2 { font-size: 14.5px; }
+.card-head p { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; font-weight: 600; }
+.tag { font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.tag.soft { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
+.two-col { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start; }
+.two-col.wide-left { grid-template-columns: 1.35fr 1fr; }
+
+/* ===== chart ===== */
+.chart { display: flex; align-items: flex-end; gap: 14px; height: 172px; padding-top: 8px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: 100%; }
+.bar-stack { display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; justify-content: flex-start; }
+.bar { border-radius: 5px 5px 3px 3px; min-height: 3px; transition: height .5s ease; }
+.bar.normal { background: linear-gradient(180deg, #6366f1, #4f46e5); }
+.bar.pro { background: linear-gradient(180deg, #34d399, #059669); }
+.bar-label { font-size: 10.5px; color: var(--ink-3); font-weight: 800; text-align: center; margin-top: 6px; }
+.bar-val { font-size: 10.5px; font-weight: 800; color: var(--ink-2); text-align: center; margin-bottom: 4px; }
+.chart-legend { display: flex; gap: 16px; margin-top: 10px; font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+.dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-inline-end: 5px; }
+.dot.indigo { background: #4f46e5; }
+.dot.emerald { background: #059669; }
+
+/* ===== attention / feed ===== */
+.attention, .feed, .rules, .donut-legend { list-style: none; margin: 0; padding: 0; }
+.attention li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.attention li:last-child { border-bottom: 0; padding-bottom: 0; }
+.att-ic { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; flex: none; font-size: 13px; font-weight: 900; }
+.att-ic.warn { background: var(--amber-soft); color: var(--amber); }
+.att-ic.danger { background: var(--rose-soft); color: var(--rose); }
+.att-ic.info { background: var(--sky-soft); color: var(--sky); }
+.att-body { flex: 1; min-width: 0; }
+.att-title { font-size: 12.5px; font-weight: 800; }
+.att-sub { font-size: 11.5px; color: var(--ink-3); font-weight: 600; }
+.attention .btn { flex: none; }
+
+.feed li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.feed li:last-child { border-bottom: 0; }
+.feed-when { color: var(--ink-3); font-size: 11px; font-weight: 700; white-space: nowrap; min-width: 74px; }
+.feed-what { flex: 1; }
+.feed-what b { font-weight: 800; }
+.feed-amt { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ===== donut ===== */
+.donut-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.donut { width: 132px; height: 132px; border-radius: 50%; flex: none; display: grid; place-items: center; position: relative; }
+.donut::after { content: ''; position: absolute; inset: 22px; background: #fff; border-radius: 50%; }
+.donut-center { position: relative; z-index: 1; text-align: center; line-height: 1.2; }
+.donut-center strong { display: block; font-size: 19px; font-weight: 900; }
+.donut-center span { font-size: 10.5px; color: var(--ink-3); font-weight: 700; }
+.donut-legend li { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; padding: 3px 0; color: var(--ink-2); }
+.donut-legend .val { margin-inline-start: auto; font-weight: 900; color: var(--ink); }
+
+/* ===== toolbar / segmented ===== */
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.seg { display: inline-flex; background: #fff; border: 1px solid var(--line-strong); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg-btn { background: none; border: 0; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 800; color: var(--ink-3); }
+.seg-btn:hover { color: var(--ink); }
+.seg-btn.active { background: var(--indigo); color: #fff; }
+.note-inline { font-size: 11.5px; font-weight: 700; color: var(--ink-3); }
+
+/* ===== tables ===== */
+.table-scroll { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tbl th {
+  text-align: right; font-size: 11px; font-weight: 800; color: var(--ink-3);
+  padding: 11px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+.tbl td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tbl tbody tr:hover td { background: #f8faff; }
+.tbl tbody tr:last-child td { border-bottom: 0; }
+.cell-strong { font-weight: 800; }
+.cell-sub { font-size: 11px; color: var(--ink-3); font-weight: 600; }
+.nowrap { white-space: nowrap; }
+.mono { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 11.5px; direction: ltr; text-align: right; display: inline-block; }
+.badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.badge.normal { background: var(--indigo-soft); color: var(--indigo); }
+.badge.pro { background: var(--emerald-soft); color: var(--emerald); }
+.badge.active { background: var(--emerald-soft); color: var(--emerald); }
+.badge.trialing { background: var(--sky-soft); color: var(--sky); }
+.badge.past_due { background: var(--amber-soft); color: var(--amber); }
+.badge.canceled { background: #f1f5f9; color: #64748b; }
+.badge.suspended { background: var(--rose-soft); color: var(--rose); }
+.badge.violation { background: var(--rose-soft); color: var(--rose); }
+.badge.ok { background: var(--emerald-soft); color: var(--emerald); }
+.meter { display: flex; align-items: center; gap: 7px; min-width: 92px; }
+.meter-bar { flex: 1; height: 6px; border-radius: 99px; background: #e9eef7; overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 99px; background: var(--indigo); }
+.meter-fill.full { background: var(--amber); }
+.meter-fill.over { background: var(--rose); }
+.meter-txt { font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.empty { padding: 34px 16px; text-align: center; color: var(--ink-3); font-weight: 700; font-size: 12.5px; }
+.fineprint { font-size: 11.5px; color: var(--ink-3); font-weight: 600; }
+
+/* ===== plan cards ===== */
+.plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.plan {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px; box-shadow: var(--shadow); position: relative; overflow: hidden;
+}
+.plan.featured { border-color: #a5b4fc; box-shadow: 0 18px 40px -26px rgba(67,56,202,.75); }
+.plan-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.plan-name { font-size: 15px; font-weight: 900; }
+.plan-price { font-size: 30px; font-weight: 900; letter-spacing: -1px; margin-top: 10px; }
+.plan-price small { font-size: 12.5px; font-weight: 700; color: var(--ink-3); }
+.plan-alt { font-size: 12px; color: var(--ink-2); font-weight: 700; margin-top: 2px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tag.warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.plan-limits { display: flex; gap: 10px; margin-top: 12px; }
+.plan-limits > div { flex: 1; background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.plan-limits span { font-size: 11px; font-weight: 700; color: var(--ink-3); }
+.plan-limits b { font-size: 16px; font-weight: 900; }
+.plan-feats { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; }
+.plan-feats li { font-size: 12.5px; font-weight: 600; color: var(--ink-2); display: flex; gap: 8px; }
+.plan-feats li::before { content: '✓'; color: var(--emerald); font-weight: 900; }
+.plan-note { font-size: 11.5px; color: var(--ink-3); font-weight: 700; margin-top: 12px; }
+
+.rules li { font-size: 12.5px; font-weight: 600; color: var(--ink-2); padding: 8px 0; border-bottom: 1px dashed var(--line); display: flex; gap: 8px; }
+.rules li:last-child { border-bottom: 0; }
+.rules li b { color: var(--ink); font-weight: 800; }
+.rules li::before { content: '•'; color: var(--indigo); font-weight: 900; }
+
+.price-form { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 10px; align-items: end; }
+.price-form label { display: flex; flex-direction: column; gap: 5px; font-size: 11.5px; font-weight: 800; color: var(--ink-2); }
+.price-form input { padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: #fff; }
+.price-form input:focus { outline: 2px solid #c7d2fe; border-color: var(--indigo); }
+
+/* ===== drawer ===== */
+.drawer-scrim { position: fixed; inset: 0; background: rgba(15,27,45,.42); z-index: 40; }
+.drawer {
+  position: fixed; top: 0; inset-inline-end: 0; height: 100vh; width: 460px; max-width: 92vw;
+  background: var(--surface); z-index: 41; box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; animation: slideIn .22s ease;
+}
+@keyframes slideIn { from { transform: translateX(-24px); opacity: .4; } to { transform: none; opacity: 1; } }
+.drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.drawer-head h2 { font-size: 16px; }
+.drawer-head p { font-size: 12px; color: var(--ink-3); font-weight: 700; direction: ltr; text-align: right; }
+.drawer-body { padding: 16px 18px 40px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.dsec { border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; background: #fff; }
+.dsec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.dsec-head h3 { font-size: 12.5px; font-weight: 900; color: var(--ink-2); }
+.kv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.kv div { font-size: 12px; }
+.kv dt { font-size: 10.5px; color: var(--ink-3); font-weight: 800; }
+.kv dd { margin: 1px 0 0; font-weight: 800; font-size: 12.5px; }
+.stepper { display: inline-flex; align-items: center; gap: 6px; }
+.stepper button { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line-strong); background: #fff; font-weight: 900; color: var(--ink-2); }
+.stepper button:hover { background: var(--surface-2); }
+.stepper .val { min-width: 30px; text-align: center; font-weight: 900; font-variant-numeric: tabular-nums; }
+.stepper .btn { white-space: nowrap; }
+.mini-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mini-list li { display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); }
+.mini-list .grow { flex: 1; min-width: 0; }
+.mini-list .sub { font-size: 10.5px; color: var(--ink-3); font-weight: 700; display: block; }
+.drawer-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ===== modal ===== */
+.modal-scrim { position: fixed; inset: 0; background: rgba(15,27,45,.45); z-index: 50; display: grid; place-items: center; padding: 18px; }
+.modal { background: #fff; border-radius: 16px; width: 520px; max-width: 100%; max-height: 88vh; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); animation: pop .18s ease; }
+@keyframes pop { from { transform: scale(.97); opacity: .5; } to { transform: none; opacity: 1; } }
+.modal-head { display: flex; align-items: center; justify-content: space-between; padding: 15px 18px; border-bottom: 1px solid var(--line); }
+.modal-head h2 { font-size: 15px; }
+.modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.modal-foot { padding: 12px 18px 16px; display: flex; gap: 8px; justify-content: flex-start; border-top: 1px solid var(--line); }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 11.5px; font-weight: 800; color: var(--ink-2); }
+.field input, .field select, .field textarea {
+  padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 9px; background: #fff; width: 100%;
+}
+.field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid #c7d2fe; border-color: var(--indigo); }
+.field .hint { font-size: 11px; color: var(--ink-3); font-weight: 600; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choice {
+  border: 1.5px solid var(--line-strong); border-radius: 11px; padding: 10px 12px; background: #fff; text-align: right;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.choice strong { font-size: 12.5px; font-weight: 900; }
+.choice span { font-size: 11px; color: var(--ink-3); font-weight: 700; }
+.choice.on { border-color: var(--indigo); background: var(--indigo-soft); }
+.choice.on strong { color: var(--indigo); }
+.modal-note { font-size: 11.5px; font-weight: 700; color: var(--amber); background: var(--amber-soft); border: 1px solid #f5dfb8; border-radius: 10px; padding: 9px 11px; }
+.modal-note.danger { color: var(--rose); background: var(--rose-soft); border-color: #f6c2cd; }
+
+/* ===== toasts ===== */
+.toasts { position: fixed; inset-inline-start: 18px; bottom: 18px; z-index: 60; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  background: #0f1b2d; color: #fff; border-radius: 11px; padding: 10px 14px; font-size: 12.5px; font-weight: 700;
+  box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 9px; animation: toastIn .2s ease;
+  max-width: 380px;
+}
+.toast .tick { color: #34d399; font-weight: 900; }
+@keyframes toastIn { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ===== responsive ===== */
+@media (max-width: 1180px) {
+  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two-col, .two-col.wide-left { grid-template-columns: 1fr; }
+  .price-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar {
+    position: fixed; inset-inline: 0; bottom: 0; top: auto; height: auto;
+    flex-direction: row; align-items: stretch; padding: 6px 6px 8px; gap: 0;
+    z-index: 30; border-top: 1px solid rgba(255,255,255,.1);
   }
-  body {
-    font-family: 'Cairo', system-ui, sans-serif;
-    background: var(--bg-canvas);
-    color: #0f172a;
-    -webkit-font-smoothing: antialiased;
+  .brand, .side-foot { display: none; }
+  .nav { flex: 1; flex-direction: row; justify-content: space-between; gap: 2px; }
+  .nav-item {
+    flex: 1; flex-direction: column; gap: 2px; padding: 6px 2px;
+    font-size: 10px; border-radius: 9px; align-items: center; text-align: center; line-height: 1.2;
   }
-  .tabular-nums { font-variant-numeric: tabular-nums; }
-  .sheet-box {
-    background: var(--bg-card);
-    border: 1px solid #94a3b8;
-    border-radius: 0.5rem;
-    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
-    overflow: hidden;
+  .nav-item .ic { width: 18px; height: 18px; }
+  .nav-item .lbl { flex: none; }
+  .lbl-full { display: none; }
+  .lbl-short { display: inline; }
+  .nav-badge { display: none; }
+  .topbar { position: static; padding: 12px 14px; }
+  .topbar-title h1 { font-size: 17px; }
+  .search-wrap input { width: 100%; max-width: none; }
+  .search-wrap { flex: 1 1 100%; }
+  .topbar-tools { width: 100%; }
+  #changesBtn span:not(.pill) { display: none; }
+  .scroll-area { padding: 14px 14px 104px; }
+  .kpi-grid, .kpi-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-value { font-size: 21px; }
+  .plan-grid { grid-template-columns: 1fr; }
+  .chart { gap: 8px; height: 150px; }
+  .drawer { width: 100%; max-width: 100%; }
+  .field-row, .choice-row { grid-template-columns: 1fr; }
+  .price-form { grid-template-columns: 1fr; }
+  .toasts { inset-inline: 12px; bottom: 12px; }
+
+  /* tables -> cards */
+  .card.flush { border: 0; background: transparent; box-shadow: none; border-radius: 0; }
+  .card.flush .table-scroll { overflow: visible; }
+  .tbl thead { display: none; }
+  .tbl, .tbl tbody, .tbl tr, .tbl td { display: block; width: 100%; }
+  .tbl tr {
+    border: 1px solid var(--line); border-radius: 12px; margin: 10px; padding: 6px 10px;
+    background: #fff; box-shadow: var(--shadow);
   }
-  .sheet-bar {
-    background: #1e293b;
-    color: #f8fafc;
-    padding: 0.6rem 0.9rem;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
-  .excel-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.8rem;
-  }
-  .excel-table th {
-    background: var(--grid-header);
-    color: #0f172a;
-    font-weight: 800;
-    border: 1px solid var(--grid-line);
-    padding: 0.5rem 0.65rem;
-    text-align: right;
-    white-space: nowrap;
-  }
-  .excel-table td {
-    border: 1px solid var(--grid-line);
-    padding: 0.45rem 0.65rem;
-    vertical-align: middle;
-  }
-  .excel-table tbody tr:nth-child(even) td {
-    background: #f8fafc;
-  }
-  .excel-table tbody tr:hover td {
-    background: #eff6ff;
-  }
-  .excel-table tbody tr.violation-row td {
-    background: #fef2f2 !important;
-  }
-  .excel-table tbody tr.violation-row:hover td {
-    background: #fee2e2 !important;
-  }
-  .tab-btn.active {
-    background: #0f172a;
-    color: #ffffff;
-    border-color: #0f172a;
-  }
+  .tbl td { border: 0; border-bottom: 1px dashed var(--line); padding: 8px 2px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .tbl td:last-child { border-bottom: 0; }
+  .tbl td::before { content: attr(data-label); font-size: 10.5px; font-weight: 800; color: var(--ink-3); flex: none; }
+  .tbl td:not(:has(*)):empty { display: none; }
+  .row-actions { justify-content: flex-start; }
+  .meter { min-width: 120px; }
+}
+@media (max-width: 350px) {
+  .kpi-grid, .kpi-grid.four { grid-template-columns: 1fr; }
+}
+
+/* ===== manual payment flow ===== */
+.confirm-line {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 12px; font-weight: 700; color: var(--ink-2);
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px;
+}
+.confirm-line input { margin-top: 2px; width: 16px; height: 16px; flex: none; }
+.receipt { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.receipt li { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.receipt li:last-child { border-bottom: 0; }
+.receipt li span { color: var(--ink-3); font-weight: 700; }
+.receipt li b { font-weight: 900; }
+.mode-chip {
+  display: inline-block; margin-top: 6px; font-size: 10.5px; font-weight: 800;
+  background: var(--emerald-soft); color: var(--emerald); border: 1px solid #b8e6d5;
+  border-radius: 999px; padding: 2px 9px;
+}
+.pay-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pay-history li { display: flex; gap: 8px; font-size: 11.5px; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+.pay-history li:last-child { border-bottom: 0; }
+.pay-history .amt { font-weight: 900; font-variant-numeric: tabular-nums; }
+.pay-history .meta { color: var(--ink-3); font-weight: 700; }
+.boundary { display: flex; align-items: flex-start; gap: 8px; font-size: 11.5px; font-weight: 700; color: var(--ink-3); background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: 10px; padding: 9px 11px; }
+
 </style>
 </head>
-<body class="min-h-screen">
+<body>
 
-<!-- Login -->
-<div id="saAuth" class="min-h-screen flex items-center justify-center p-4 bg-slate-950 text-slate-100">
-  <div class="w-full max-w-md rounded-xl border border-slate-800 bg-slate-900 p-6 space-y-5 shadow-2xl">
-    <div class="flex items-center justify-between gap-3 pb-3 border-b border-slate-800">
-      <div>
-        <h1 class="text-base font-extrabold text-white">Tadaffuq — شيت الرقابة والإدارة</h1>
-        <p class="text-xs text-slate-400">متابعة الدخول، تجاوز الحدود، والمقاعد والأجهزة</p>
+<!-- ===== Preview notice ===== -->
+<div class="preview-bar" id="previewBar">
+  <span class="pv-dot"></span>
+  <span class="pv-text">معاينة على بيانات تجريبية · الدفع يدوي: إنت بتسجل الدفعة بعد ما تستلمها · مفيش أي تحصيل تلقائي.</span>
+  <button type="button" class="pv-close" onclick="document.getElementById('previewBar').remove()" aria-label="إغلاق">×</button>
+</div>
+
+<div class="app">
+  <!-- ===== Sidebar ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">ت</div>
+      <div class="brand-txt">
+        <strong>تدفق</strong>
+        <span>لوحة صاحب المنصة</span>
       </div>
-      <span class="text-[11px] font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Owner Only</span>
     </div>
 
-    <form onsubmit="saSignIn(event)" class="space-y-3.5">
-      <div>
-        <label class="block text-xs font-bold text-slate-300 mb-1">البريد الإلكتروني</label>
-        <input id="saEmail" type="email" required dir="ltr" placeholder="owner@tadaffuq.app"
-          class="w-full bg-slate-950 text-white border border-slate-700 focus:border-sky-400 outline-none rounded px-3.5 py-2.5 text-sm">
-      </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور</label>
-        <input id="saPass" type="password" required dir="ltr" placeholder="••••••••••••"
-          class="w-full bg-slate-950 text-white border border-slate-700 focus:border-sky-400 outline-none rounded px-3.5 py-2.5 text-sm">
-      </div>
-      <button id="saLoginBtn" type="submit"
-        class="w-full bg-sky-600 hover:bg-sky-500 text-white py-2.5 rounded font-extrabold text-sm transition">
-        فتح الشيت
+    <nav class="nav" id="nav">
+      <button type="button" class="nav-item active" data-view="overview">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6V11h-6v9Zm0-16v5h6V4h-6Z"/></svg>
+        <span class="lbl"><span class="lbl-full">نظرة عامة</span><span class="lbl-short">عامة</span></span>
       </button>
-    </form>
-    <div id="saAuthMsg" class="text-xs font-bold min-h-[1rem]"></div>
+      <button type="button" class="nav-item" data-view="customers">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4 0-7 2-7 4.5V21h14v-2.5C19 16 16 14 12 14Z"/></svg>
+        <span class="lbl"><span class="lbl-full">العملاء</span><span class="lbl-short">العملاء</span></span>
+        <span class="nav-badge" id="navCustCount">0</span>
+      </button>
+      <button type="button" class="nav-item" data-view="seats">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.7 0-5 1.3-5 3v3h10v-3c0-1.7-2.3-3-5-3Zm8 0c-.7 0-1.4.1-2 .3 1.2.8 2 1.9 2 3.2V19h5v-3c0-1.7-2.3-3-5-3Z"/></svg>
+        <span class="lbl"><span class="lbl-full">المقاعد</span><span class="lbl-short">مقاعد</span></span>
+      </button>
+      <button type="button" class="nav-item" data-view="devices">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm0 3v12h10V5H7Zm4 14h2v1h-2v-1Z"/></svg>
+        <span class="lbl"><span class="lbl-full">الأجهزة</span><span class="lbl-short">أجهزة</span></span>
+        <span class="nav-badge warn" id="navDevCount">0</span>
+      </button>
+      <button type="button" class="nav-item" data-view="subscriptions">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 4H4V6h16v2Zm0 10H4v-6h16v6Z"/></svg>
+        <span class="lbl"><span class="lbl-full">الاشتراكات</span><span class="lbl-short">اشتراكات</span></span>
+        <span class="nav-badge warn" id="navSubCount">0</span>
+      </button>
+      <button type="button" class="nav-item" data-view="plans">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M12 2 3 6v6c0 5 3.8 9.2 9 10 5.2-.8 9-5 9-10V6l-9-4Zm0 4.5 5 2.2V12c0 3.4-2.4 6.4-5 7.1-2.6-.7-5-3.7-5-7.1V8.7l5-2.2Z"/></svg>
+        <span class="lbl"><span class="lbl-full">الباقات والأسعار</span><span class="lbl-short">الباقات</span></span>
+      </button>
+      <button type="button" class="nav-item" data-view="security">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M12 1 3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5l-9-4Zm1 16h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></svg>
+        <span class="lbl"><span class="lbl-full">الرقابة والأمان</span><span class="lbl-short">الرقابة</span></span>
+        <span class="nav-badge danger" id="navAlertCount">0</span>
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <div class="owner-chip">
+        <div class="avatar">أ</div>
+        <div>
+          <strong>أحمد محمد</strong>
+          <span>owner@tadaffuq.app</span>
+        </div>
+      </div>
+      <div class="side-note">نسخة معاينة · بيانات تجريبية</div>
+    </div>
+  </aside>
+
+  <!-- ===== Main ===== -->
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="viewTitle">نظرة عامة</h1>
+        <p id="viewSub">كل عملاء تدفق واشتراكاتهم في مكان واحد</p>
+      </div>
+      <div class="topbar-tools">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5Zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Z"/></svg>
+          <input id="globalSearch" type="search" placeholder="ابحث عن شركة أو حساب..." autocomplete="off">
+        </div>
+        <button type="button" class="btn ghost" id="changesBtn" title="ما تغيّر في هذه المعاينة">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></svg>
+          <span>سجل المعاينة</span>
+          <span class="pill" id="changesCount">0</span>
+        </button>
+        <button type="button" class="btn ghost icon-only" id="refreshBtn" title="تحديث">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M17.6 6.4A8 8 0 1 0 20 12h-2a6 6 0 1 1-1.8-4.3L13 11h8V3l-3.4 3.4Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="scroll-area">
+      <!-- ============ OVERVIEW ============ -->
+      <section class="view" id="view-overview">
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>الإيراد المتكرر الشهري</h2>
+                <p>آخر ٦ أشهر · بالجنيه المصري</p>
+              </div>
+              <span class="tag soft">تقديري من الاشتراكات النشطة</span>
+            </div>
+            <div class="chart" id="mrrChart"></div>
+            <div class="chart-legend">
+              <span><i class="dot indigo"></i> عادي</span>
+              <span><i class="dot emerald"></i> Pro</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>محتاج انتباهك</h2>
+                <p>أمور لو سيبتها هتتحول لمشكلة</p>
+              </div>
+            </div>
+            <ul class="attention" id="attentionList"></ul>
+          </div>
+        </div>
+
+        <div class="two-col wide-left">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>آخر حركة على الاشتراكات</h2>
+                <p>تجديد، دفعة، تغيير باقة، إلغاء</p>
+              </div>
+              <button type="button" class="btn link" data-goto="subscriptions">كل الاشتراكات ←</button>
+            </div>
+            <ul class="feed" id="eventsFeed"></ul>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><div><h2>توزيع الباقات</h2><p>على مستوى الحسابات</p></div></div>
+            <div class="donut-wrap">
+              <div class="donut" id="planDonut"></div>
+              <ul class="donut-legend" id="planLegend"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CUSTOMERS ============ -->
+      <section class="view hidden" id="view-customers">
+        <div class="toolbar">
+          <div class="seg" id="custStatusFilter">
+            <button type="button" class="seg-btn active" data-f="all">الكل</button>
+            <button type="button" class="seg-btn" data-f="active">نشط</button>
+            <button type="button" class="seg-btn" data-f="suspended">موقوف</button>
+          </div>
+          <div class="seg" id="custPlanFilter">
+            <button type="button" class="seg-btn active" data-f="all">كل الباقات</button>
+            <button type="button" class="seg-btn" data-f="normal">عادي</button>
+            <button type="button" class="seg-btn" data-f="pro">Pro</button>
+          </div>
+          <div class="spacer"></div>
+          <button type="button" class="btn primary" id="addCustomerBtn">
+            <svg viewBox="0 0 24 24" class="ic"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"/></svg>
+            عميل جديد
+          </button>
+        </div>
+
+        <div class="card flush">
+          <div class="table-scroll">
+            <table class="tbl" id="customersTable">
+              <thead>
+                <tr>
+                  <th>الشركة</th>
+                  <th>حساب صاحب النشاط</th>
+                  <th>الباقة</th>
+                  <th>الأنشطة</th>
+                  <th>المقاعد</th>
+                  <th>الأجهزة</th>
+                  <th>الحالة</th>
+                  <th>التجديد</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="customersBody"></tbody>
+            </table>
+          </div>
+          <div class="empty hidden" id="customersEmpty">لا توجد نتائج مطابقة للبحث.</div>
+        </div>
+        <p class="fineprint">الأنشطة والمقاعد والأجهزة كلها من نفس بيانات لوحة اليوم · المعاينة بتقرأها بنفس الأسماء والأعمدة.</p>
+      </section>
+
+      <!-- ============ SEATS ============ -->
+      <section class="view hidden" id="view-seats">
+        <div class="kpi-grid four" id="seatKpiGrid"></div>
+
+        <div class="toolbar">
+          <div class="seg" id="seatFilter">
+            <button type="button" class="seg-btn active" data-f="all">الكل</button>
+            <button type="button" class="seg-btn" data-f="active">مفعل</button>
+            <button type="button" class="seg-btn" data-f="suspended">موقوف</button>
+          </div>
+          <div class="spacer"></div>
+          <button type="button" class="btn ghost" id="addSeatBtn">+ مقعد جديد</button>
+        </div>
+
+        <div class="card flush">
+          <div class="table-scroll">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>المقعد / البريد</th>
+                  <th>الشركة</th>
+                  <th>الدور</th>
+                  <th>الحالة</th>
+                  <th>حد الأنشطة</th>
+                  <th>تحكم</th>
+                </tr>
+              </thead>
+              <tbody id="seatsBody"></tbody>
+            </table>
+          </div>
+          <div class="empty hidden" id="seatsEmpty">لا توجد مقاعد مطابقة.</div>
+        </div>
+        <p class="fineprint">المقعد = شخص ودور (مدير عام GM أو مدير مالي CFO) · الجهاز حاجة تانية خالص.</p>
+      </section>
+
+      <!-- ============ DEVICES ============ -->
+      <section class="view hidden" id="view-devices">
+        <div class="kpi-grid four" id="devKpiGrid"></div>
+
+        <div class="toolbar">
+          <div class="seg" id="devFilter">
+            <button type="button" class="seg-btn active" data-f="all">الكل</button>
+            <button type="button" class="seg-btn" data-f="approved">معتمد</button>
+            <button type="button" class="seg-btn" data-f="suspended">موقوف</button>
+          </div>
+          <div class="spacer"></div>
+          <span class="note-inline">الاعتماد بيتقفل عند حد النشاط أو سقف الاشتراك.</span>
+        </div>
+
+        <div class="card flush">
+          <div class="table-scroll">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>الجهاز</th>
+                  <th>الشركة</th>
+                  <th>الحساب</th>
+                  <th>آخر ظهور</th>
+                  <th>الحالة</th>
+                  <th>تحكم</th>
+                </tr>
+              </thead>
+              <tbody id="devicesBody"></tbody>
+            </table>
+          </div>
+          <div class="empty hidden" id="devicesEmpty">لا توجد أجهزة مطابقة.</div>
+        </div>
+        <p class="fineprint">الجهاز الواحد بيتحسب مرة واحدة على الاشتراك حتى لو ظاهر تحت أكتر من نشاط.</p>
+      </section>
+
+      <!-- ============ SUBSCRIPTIONS ============ -->
+      <section class="view hidden" id="view-subscriptions">
+        <div class="kpi-grid four" id="subKpiGrid"></div>
+
+        <div class="toolbar">
+          <div class="seg" id="subStatusFilter">
+            <button type="button" class="seg-btn active" data-f="all">الكل</button>
+            <button type="button" class="seg-btn" data-f="active">نشط</button>
+            <button type="button" class="seg-btn" data-f="trialing">تجربة</button>
+            <button type="button" class="seg-btn" data-f="past_due">متأخر</button>
+            <button type="button" class="seg-btn" data-f="canceled">ملغي</button>
+          </div>
+          <div class="spacer"></div>
+          <span class="note-inline">التحصيل غير مفعّل في المعاينة · الدفعات تُسجَّل يدويًا فقط.</span>
+        </div>
+
+        <div class="card flush">
+          <div class="table-scroll">
+            <table class="tbl" id="subsTable">
+              <thead>
+                <tr>
+                  <th>الحساب</th>
+                  <th>الباقة</th>
+                  <th>الدورة</th>
+                  <th>السعر</th>
+                  <th>الحالة</th>
+                  <th>بداية</th>
+                  <th>التجديد / نهاية التجربة</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="subsBody"></tbody>
+            </table>
+          </div>
+          <div class="empty hidden" id="subsEmpty">لا توجد اشتراكات مطابقة.</div>
+        </div>
+      </section>
+
+      <!-- ============ PLANS ============ -->
+      <section class="view hidden" id="view-plans">
+        <div class="plan-grid" id="planGrid"></div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h2>حدود الباقة · إزاي بتتطبق</h2><p>نوعين منفصلين: عدد الأنشطة على الحساب، وعدد الموبايلات لكل نشاط</p></div>
+          </div>
+          <div class="table-scroll">
+            <table class="tbl">
+              <thead><tr><th>الحالة</th><th>حد الأنشطة</th><th>أجهزة الاشتراك</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td data-label="الحالة"><span class="cell-strong">نشاط جديد</span></td>
+                  <td data-label="حد الأنشطة">بيبدأ على حد الباقة (<span id="limNewBiz">عادي 1 · Pro 3</span>)</td>
+                  <td data-label="أجهزة الاشتراك">حد الباقة (<span id="limNewDev">عادي 2 · Pro 6</span>) لكل الاشتراك، والجهاز الواحد بيتحسب مرة واحدة</td>
+                </tr>
+                <tr>
+                  <td data-label="الحالة"><span class="cell-strong">نشاط موجود</span></td>
+                  <td data-label="حد الأنشطة">مش بيتغير لوحده. إنت اللي بتزوده أو تنزله، ومش بينزل تحت عدد الأنشطة الموجودة</td>
+                  <td data-label="أجهزة الاشتراك">مش بيتغير لوحده. لو الباقة الجديدة بتدي أكتر، بيترفع بس لما توافق، ومش بينزل تحت الأجهزة الشغالة</td>
+                </tr>
+                <tr>
+                  <td data-label="الحالة"><span class="cell-strong">موبايل شغال</span></td>
+                  <td data-label="حد الأنشطة">—</td>
+                  <td data-label="أجهزة الاشتراك">مش بيتوقف لوحده. الحد مش بينزل تحت عدد الأجهزة المعتمدة</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h2>الأجهزة: ٦ على الاشتراك كله</h2><p>إيه اللي النظام بيفرضه، وإيه اللي توزيع مقترح بس</p></div>
+          </div>
+          <ul class="rules">
+            <li><b>المفروض:</b> Pro = ٦ أجهزة مختلفة على الاشتراك كله، والعادي = جهازين. الحد على مستوى الاشتراك مش النشاط، والجهاز الواحد بيتحسب مرة واحدة حتى لو دخل بيه تلات أنشطة.</li>
+            <li><b>توزيع مقترح، مش حصة مفروضة:</b> جهازين لصاحب الشركة (موبايل + كمبيوتر) · جهاز للمدير المالي · جهاز لكل نشاط من التلاتة. النظام بيمنع الجهاز السابع، ومش بيمنع إن حد يستخدم جهازين.</li>
+            <li><b>لسه محتاج تأكيد:</b> جهاز كل نشاط بيتبع مين؟ مستخدم خاص بالنشاط ده بس، ولا جهاز إضافي لصاحب الشركة أو المدير المالي؟ مفيش حاجة مفترضة هنا.</li>
+            <li><b>الأجهزة مش المقاعد:</b> المقعد = دخول بشخص ودور (مدير عام / مدير مالي). الجهاز = موبايل أو كمبيوتر معتمد. مقعد واحد ممكن يشتغل على أكتر من جهاز، والجهاز الواحد يخدم أكتر من نشاط لنفس الحساب.</li>
+            <li><b>الحصة لكل دور مش متفرضة:</b> مفيش حجز في النظام على «٢ لصاحب الشركة» و«١ للمالي». المتفرض هو السقف الكلي، والتوزيع إرشادي لحد ما تقرر غير كده.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h2>قواعد البيع</h2><p>الأرقام اللي اتفقنا عليها كبداية، قابلة للتعديل قبل الإطلاق</p></div>
+          </div>
+          <ul class="rules" id="rulesList"></ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h2>تعديل الباقات</h2><p>السعر وحد الأنشطة وحد الموبايلات · التعديل بيمشي على الدفعات الجديدة بس</p></div>
+          </div>
+          <form class="price-form" id="priceForm">
+            <label>سعر العادي شهري
+              <input type="number" min="0" step="1" id="pNormalM" value="500">
+            </label>
+            <label>سعر العادي سنوي
+              <input type="number" min="0" step="1" id="pNormalY" value="5000">
+            </label>
+            <label>أجهزة العادي على الاشتراك
+              <input type="number" min="1" step="1" id="pNormalTotal" value="2">
+            </label>
+            <label>سعر Pro شهري
+              <input type="number" min="0" step="1" id="pProM" value="800">
+            </label>
+            <label>سعر Pro سنوي
+              <input type="number" min="0" step="1" id="pProY" value="8000">
+            </label>
+            <label>حد أنشطة Pro
+              <input type="number" min="1" step="1" id="pProBiz" value="3">
+            </label>
+            <label>أجهزة Pro على الاشتراك
+              <input type="number" min="1" step="1" id="pProTotal" value="6">
+            </label>
+            <button type="submit" class="btn primary">حفظ الباقات</button>
+          </form>
+          <p class="fineprint">كل الأسعار معتمدة: ٥٠٠ و٨٠٠ شهري، و5,000 و8,000 سنوي. الحفظ في الوضع الحقيقي بيمشي على plan_catalog عن طريق set_plan_config، وتغيير السعر مش بيلمس سعر أي اشتراك شغال.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div><h2>بيانات التحصيل اليدوي</h2><p>اللي بيظهر للعميل في صفحة «اشتراكي»</p></div>
+          </div>
+          <form class="price-form" id="payForm">
+            <label>عنوان انستا باي
+              <input type="text" id="piInstapay" dir="ltr" placeholder="name@instapay">
+            </label>
+            <label>رقم المحفظة (فودافون كاش)
+              <input type="text" id="piWallet" dir="ltr" placeholder="01xxxxxxxxx">
+            </label>
+            <label>إثبات الدفع يوصل فين
+              <select id="piChannel">
+                <option value="">لسه مش محدد</option>
+                <option value="whatsapp">واتساب</option>
+                <option value="email">إيميل</option>
+                <option value="in_app">من جوه المنصة</option>
+                <option value="other">حاجة تانية</option>
+              </select>
+            </label>
+            <label>الرقم أو العنوان
+              <input type="text" id="piTarget" dir="ltr" placeholder="01xxxxxxxxx أو name@mail">
+            </label>
+            <label>ملاحظة للعميل
+              <input type="text" id="piNote" placeholder="اختياري">
+            </label>
+            <button type="submit" class="btn primary">حفظ بيانات التحصيل</button>
+          </form>
+          <p class="fineprint">الأرقام دي هي اللي بتظهر للعميل في «اشتراكي». تعدّلها في أي وقت، ولو مسحت خانة الصفحة بترجع تقول «لسه محتاج يتحدد». مفيش تحصيل أوتوماتيك في الحالتين.</p>
+        </div>
+      </section>
+
+      <!-- ============ SECURITY ============ -->
+      <section class="view hidden" id="view-security">
+        <div class="kpi-grid four" id="secKpiGrid"></div>
+
+        <div class="toolbar">
+          <div class="seg" id="secFilter">
+            <button type="button" class="seg-btn active" data-f="all">كل المحاولات</button>
+            <button type="button" class="seg-btn" data-f="violations">تجاوز / محظور</button>
+            <button type="button" class="seg-btn" data-f="allowed">دخول ناجح</button>
+          </div>
+          <div class="spacer"></div>
+          <button type="button" class="btn ghost" id="markAllRead">تعليم التنبيهات كمقروءة</button>
+          <button type="button" class="btn ghost" id="exportCsv">تصدير CSV</button>
+        </div>
+
+        <div class="card flush">
+          <div class="table-scroll">
+            <table class="tbl" id="secTable">
+              <thead>
+                <tr>
+                  <th>الوقت</th>
+                  <th>الشركة</th>
+                  <th>البريد</th>
+                  <th>النتيجة</th>
+                  <th>التفاصيل</th>
+                  <th>الجهاز</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="secBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <p class="fineprint">ده نفس سجل الدخول وتجاوز الحدود الموجود في اللوحة الحالية، بنفس الأعمدة والفلتر.</p>
+      </section>
+    </div>
   </div>
 </div>
 
-<!-- Main Sheet App -->
-<div id="saApp" class="hidden">
-  <!-- Top Formula / Control Bar -->
-  <header class="bg-white border-b border-slate-400 px-3 md:px-6 py-2.5 sticky top-0 z-20 flex items-center justify-between gap-2 flex-wrap">
-    <div class="flex items-center gap-2.5">
-      <span class="bg-emerald-700 text-white font-extrabold text-xs px-2.5 py-1 rounded">TD SHEET</span>
-      <div>
-        <h1 class="text-sm md:text-base font-extrabold text-slate-900">سجل المنصة والرقابة على الدخول وتجاوز الحدود</h1>
-        <p id="saUserInfo" class="text-[11px] text-slate-500"></p>
-      </div>
+<!-- ===== Drawer ===== -->
+<div class="drawer-scrim hidden" id="drawerScrim"></div>
+<aside class="drawer hidden" id="drawer" aria-label="تفاصيل العميل">
+  <div class="drawer-head">
+    <div>
+      <h2 id="drawerName">·</h2>
+      <p id="drawerAccount">·</p>
     </div>
-    <div class="flex items-center gap-2 flex-wrap">
-      <button type="button" onclick="exportAllCsv()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded text-xs font-bold">تصدير CSV</button>
-      <button type="button" onclick="refreshAllSa()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 px-3 py-1.5 rounded text-xs font-bold">تحديث</button>
-      <button type="button" onclick="saSignOut()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-1.5 rounded text-xs font-bold">خروج</button>
+    <button type="button" class="btn ghost icon-only" id="drawerClose" aria-label="إغلاق">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<!-- ===== Modal ===== -->
+<div class="modal-scrim hidden" id="modalScrim">
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 id="modalTitle">·</h2>
+      <button type="button" class="btn ghost icon-only" id="modalClose" aria-label="إغلاق">×</button>
     </div>
-  </header>
-
-  <main class="p-3 md:p-5 space-y-4 max-w-[1440px] mx-auto">
-    <div id="saBannerMsg" class="text-xs font-bold"></div>
-
-    <!-- Excel-style KPI Row -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 tabular-nums">
-      <div class="bg-white border border-slate-400 rounded p-3">
-        <div class="text-[11px] font-bold text-slate-500">محاولات الدخول</div>
-        <div id="kTotalAttempts" class="text-lg font-extrabold text-slate-900 mt-0.5">0</div>
-      </div>
-      <div class="bg-white border border-slate-400 rounded p-3">
-        <div class="text-[11px] font-bold text-emerald-700">دخول ناجح</div>
-        <div id="kAllowed" class="text-lg font-extrabold text-emerald-700 mt-0.5">0</div>
-      </div>
-      <div class="bg-white border border-slate-400 rounded p-3">
-        <div class="text-[11px] font-bold text-rose-700">تجاوز حدود / محظور</div>
-        <div id="kBlocked" class="text-lg font-extrabold text-rose-700 mt-0.5">0</div>
-      </div>
-      <div class="bg-white border border-slate-400 rounded p-3">
-        <div class="text-[11px] font-bold text-amber-700">تنبيهات غير مقروءة</div>
-        <div id="kUnreadAlerts" class="text-lg font-extrabold text-amber-700 mt-0.5">0</div>
-      </div>
-      <div class="bg-white border border-slate-400 rounded p-3">
-        <div class="text-[11px] font-bold text-slate-500">الشركات</div>
-        <div id="kCompanies" class="text-lg font-extrabold text-slate-900 mt-0.5">0</div>
-      </div>
-      <div class="bg-white border border-slate-400 rounded p-3">
-        <div class="text-[11px] font-bold text-slate-500">المقاعد / الأجهزة</div>
-        <div id="kSeatsDevices" class="text-lg font-extrabold text-slate-900 mt-0.5">0 / 0</div>
-      </div>
-    </div>
-
-    <!-- Sheet Tabs + Search/Filter -->
-    <div class="bg-white border border-slate-400 rounded p-2.5 flex items-center justify-between gap-2 flex-wrap">
-      <div class="flex items-center gap-1.5 flex-wrap">
-        <button type="button" data-tab="all" onclick="switchTab('all')" class="tab-btn active px-3 py-1.5 rounded border border-slate-300 text-xs font-extrabold">الكل (شيت شامل)</button>
-        <button type="button" data-tab="activity" onclick="switchTab('activity')" class="tab-btn px-3 py-1.5 rounded border border-slate-300 text-xs font-extrabold bg-slate-50">1. حركة الدخول وتجاوز الحدود</button>
-        <button type="button" data-tab="companies" onclick="switchTab('companies')" class="tab-btn px-3 py-1.5 rounded border border-slate-300 text-xs font-extrabold bg-slate-50">2. الشركات والمقاعد والأجهزة</button>
-        <button type="button" data-tab="forms" onclick="switchTab('forms')" class="tab-btn px-3 py-1.5 rounded border border-slate-300 text-xs font-extrabold bg-slate-50">3. إضافة شركة / مقعد</button>
-      </div>
-      <div class="flex items-center gap-2">
-        <select id="filterOutcome" onchange="renderActivitySheet()" class="border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold bg-white">
-          <option value="all">كل المحاولات</option>
-          <option value="violations">تجاوز حدود / محظورة فقط</option>
-          <option value="allowed">دخول ناجح فقط</option>
-        </select>
-        <input id="searchBox" oninput="renderAllSheets()" placeholder="بحث بالبريد، الشركة، أو السبب..."
-          class="border border-slate-300 rounded px-3 py-1.5 text-xs w-52 sm:w-64">
-      </div>
-    </div>
-
-    <!-- SHEET 1: Login Attempts, Boundary Violations & Security Alerts -->
-    <section id="sec-activity" class="sheet-box">
-      <div class="sheet-bar">
-        <div class="flex items-center gap-2">
-          <span class="text-xs font-extrabold">SHEET 1: سجل من يحاول الدخول ومن يتعدى حدوده</span>
-          <span class="text-[11px] bg-rose-500/20 text-rose-200 border border-rose-400/30 px-2 py-0.5 rounded">الصفوف الحمراء = تجاوز حد الأجهزة / محاولات فاشلة أو محظورة</span>
-        </div>
-        <button type="button" onclick="markAllAlertsRead()" class="bg-slate-700 hover:bg-slate-600 text-white px-2.5 py-1 rounded text-[11px] font-bold">تعليم التنبيهات كمقروءة</button>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="excel-table tabular-nums">
-          <thead>
-            <tr>
-              <th class="w-10">#</th>
-              <th>الوقت</th>
-              <th>الشركة</th>
-              <th>البريد الإلكتروني</th>
-              <th>الحالة / النتيجة</th>
-              <th>السبب أو تفاصيل التجاوز</th>
-              <th>الجهاز / المعرف</th>
-              <th>إجراء سريع</th>
-            </tr>
-          </thead>
-          <tbody id="sheetActivityBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- SHEET 2: Companies + Seats + Devices -->
-    <section id="sec-companies" class="sheet-box">
-      <div class="sheet-bar">
-        <span class="text-xs font-extrabold">SHEET 2: الشركات، المقاعد (GM / CFO)، والأجهزة المسجلة</span>
-        <span class="text-[11px] text-slate-300">تزويد الأجهزة وتفعيل/إيقاف أو حذف الشركات من خلالك مباشرة</span>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="excel-table tabular-nums">
-          <thead>
-            <tr>
-              <th class="w-10">#</th>
-              <th>الشركة</th>
-              <th>حالة الشركة</th>
-              <th>حد الأجهزة</th>
-              <th>الأجهزة المعتمدة</th>
-              <th>المقاعد (GM / CFO)</th>
-              <th>تحكم الشركة</th>
-            </tr>
-          </thead>
-          <tbody id="sheetCompaniesBody"></tbody>
-        </table>
-      </div>
-
-      <div class="border-t border-slate-400 bg-slate-100 px-3 py-1.5 text-xs font-extrabold text-slate-800">
-        جدول المقاعد والأجهزة المرتبطة (تفصيلي)
-      </div>
-      <div class="grid grid-cols-1 xl:grid-cols-2">
-        <div class="overflow-x-auto border-b xl:border-b-0 xl:border-l border-slate-300">
-          <table class="excel-table tabular-nums">
-            <thead>
-              <tr>
-                <th>المقعد / البريد</th>
-                <th>الشركة</th>
-                <th>الدور</th>
-                <th>الحالة</th>
-                <th>حد الأنشطة</th>
-                <th>تحكم</th>
-              </tr>
-            </thead>
-            <tbody id="sheetSeatsBody"></tbody>
-          </table>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="excel-table tabular-nums">
-            <thead>
-              <tr>
-                <th>الجهاز</th>
-                <th>الشركة</th>
-                <th>آخر ظهور</th>
-                <th>الحالة</th>
-                <th>تحكم</th>
-              </tr>
-            </thead>
-            <tbody id="sheetDevicesBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- SHEET 3: Quick Add Company & Seat -->
-    <section id="sec-forms" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="sheet-box">
-        <div class="sheet-bar">
-          <span class="text-xs font-extrabold">إضافة شركة جديدة</span>
-        </div>
-        <form onsubmit="addCompanySa(event)" class="p-4 space-y-3 text-xs">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">اسم الشركة</label>
-            <input id="newCompName" required placeholder="مثال: شركة النور للتجارة"
-              class="w-full border border-slate-300 rounded px-3 py-2 text-sm">
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">حد الأجهزة المسموح</label>
-            <input id="newCompMaxDev" type="number" min="1" max="50" value="2"
-              class="w-full border border-slate-300 rounded px-3 py-2 text-sm tabular-nums">
-          </div>
-          <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2 rounded font-extrabold text-xs">حفظ الشركة</button>
-        </form>
-      </div>
-
-      <div class="sheet-box">
-        <div class="sheet-bar">
-          <span class="text-xs font-extrabold">إضافة مقعد (مدير عام GM / مدير مالي CFO)</span>
-        </div>
-        <form onsubmit="addSeatSa(event)" class="p-4 space-y-3 text-xs">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">اختر الشركة</label>
-            <select id="seatCompanyId" required class="w-full border border-slate-300 rounded px-3 py-2 text-sm bg-white"></select>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">البريد الإلكتروني</label>
-              <input id="seatEmail" type="email" required dir="ltr" placeholder="gm@company.com"
-                class="w-full border border-slate-300 rounded px-3 py-2 text-sm">
-            </div>
-            <div>
-              <label class="block font-bold text-slate-700 mb-1">الدور</label>
-              <select id="seatRole" class="w-full border border-slate-300 rounded px-3 py-2 text-sm bg-white">
-                <option value="gm">المدير العام (GM)</option>
-                <option value="cfo">المدير المالي (CFO)</option>
-              </select>
-            </div>
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">الاسم (اختياري)</label>
-            <input id="seatName" placeholder="الاسم" class="w-full border border-slate-300 rounded px-3 py-2 text-sm">
-          </div>
-          <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white py-2 rounded font-extrabold text-xs">تفعيل المقعد</button>
-        </form>
-      </div>
-    </section>
-  </main>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
 </div>
 
+<!-- ===== Toasts ===== -->
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const SB_URL = 'https://oorsnupcxmdqimuancsz.supabase.co';
-const SB_KEY = 'sb_publishable_nvrHdiBa-OmGnPHAXk0L1w_ZjkA8d5f';
-const sb = supabase.createClient(SB_URL, SB_KEY);
+/* ============================================================
+   Tadaffuq · owner dashboard preview
+   بيانات تجريبية فقط. لا اتصال بـ Supabase ولا تحصيل فعلي.
+   نفس أسماء الجداول والأعمدة المستخدمة في اللوحة الحالية،
+   زائد جدولين جديدين للاشتراكات وأحداثها.
+   ============================================================ */
+
+const TODAY = new Date('2026-12-17T22:00:00+02:00');
+const DAY = 86400000;
+
+const PLANS = {
+  normal: { code: 'normal', name: 'عادي', maxBusinesses: 1, devices: 2, devicesTotal: 2, monthly: 500, annual: 5000 },
+  pro:    { code: 'pro',    name: 'Pro',  maxBusinesses: 3, devices: 6, devicesTotal: 6, monthly: 800, annual: 8000 }
+};
+/* كل الأسعار معتمدة من صاحب المنصة: ٥٠٠/٨٠٠ شهري و5,000/8,000 سنوي. */
+const PRICE_APPROVED = { monthly: true, annual: true };
+
+/* زيادات استثنائية: فوق حد الباقة، مفتوحة لحد ما ترجع */
+const GRANT_KIND_AR = { businesses: 'نشاط', devices: 'جهاز' };
+const DEMO_OWNER = 'owner@tadaffuq.app';   /* صاحب المنصة في المعاينة؛ في الوضع الحقيقي بييجي من التوكن */
+const activeGrants = email => DB.grants.filter(g => g.account_email === String(email || '').toLowerCase() && !g.revoked_at);
+const grantSum = (email, kind) => activeGrants(email).filter(g => g.kind === kind).reduce((n, g) => n + Number(g.extra || 0), 0);
+
+const STATUS_AR = {
+  active: 'نشط', trialing: 'تجربة', past_due: 'متأخر', canceled: 'ملغي', suspended: 'موقوف'
+};
+
+const iso = d => new Date(d).toISOString();
+const addDays = (d, n) => new Date(new Date(d).getTime() + n * DAY);
+const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
+
+/* ---------- fictional data ---------- */
+const DB = {
+  companies: [
+    { id: 'c1', name: 'النور للتجارة', account_email: 'owner@alnoor.example', is_active: true, max_company_devices: 4, created_at: iso(addMonths(TODAY, -9)) },
+    { id: 'c2', name: 'مكتب الأمل للمحاسبة', account_email: 'amal@amal-office.example', is_active: true, max_company_devices: 2, created_at: iso(addMonths(TODAY, -7)) },
+    { id: 'c3', name: 'ورشة الدلتا للأثاث', account_email: 'delta@delta-works.example', is_active: true, max_company_devices: 2, created_at: iso(addDays(TODAY, -6)) },
+    { id: 'c4', name: 'سمارت للتوزيع', account_email: 'smart@smart-dist.example', is_active: true, max_company_devices: 5, created_at: iso(addMonths(TODAY, -5)) },
+    { id: 'c5', name: 'عيادة الشفاء', account_email: 'shefa@shefa-clinic.example', is_active: true, max_company_devices: 2, created_at: iso(addMonths(TODAY, -4)) },
+    { id: 'c6', name: 'مطعم بيت الكشري', account_email: 'koshery@koshery.example', is_active: true, max_company_devices: 3, created_at: iso(addMonths(TODAY, -3)) },
+    { id: 'c7', name: 'مزرعة الوادي', account_email: 'wadi@wadi-farm.example', is_active: true, max_company_devices: 2, created_at: iso(addDays(TODAY, -11)) },
+    { id: 'c8', name: 'شركة الرواد للمقاولات', account_email: 'ruwad@ruwad.example', is_active: true, max_company_devices: 6, created_at: iso(addMonths(TODAY, -8)) },
+    { id: 'c9', name: 'معرض الحرية للسيارات', account_email: 'horreya@horreya.example', is_active: false, max_company_devices: 2, created_at: iso(addMonths(TODAY, -10)) },
+    { id: 'c10', name: 'أكاديمية نون للتعليم', account_email: 'noon@noon-academy.example', is_active: true, max_company_devices: 3, created_at: iso(addMonths(TODAY, -2)) }
+  ],
+  seats: [
+    { id: 's1', company_id: 'c1', email: 'owner@alnoor.example', role: 'gm', full_name: 'محمود عبد العال', status: 'active' },
+    { id: 's2', company_id: 'c1', email: 'finance@alnoor.example', role: 'cfo', full_name: 'هبة سالم', status: 'active' },
+    { id: 's3', company_id: 'c2', email: 'amal@amal-office.example', role: 'gm', full_name: 'أمل فتحي', status: 'active' },
+    { id: 's4', company_id: 'c3', email: 'delta@delta-works.example', role: 'gm', full_name: 'سيد الدلتا', status: 'active' },
+    { id: 's5', company_id: 'c4', email: 'smart@smart-dist.example', role: 'gm', full_name: 'كريم شوقي', status: 'active' },
+    { id: 's6', company_id: 'c4', email: 'ops@smart-dist.example', role: 'cfo', full_name: 'منى راضي', status: 'active' },
+    { id: 's7', company_id: 'c5', email: 'shefa@shefa-clinic.example', role: 'gm', full_name: 'د. شريف حسين', status: 'active' },
+    { id: 's8', company_id: 'c6', email: 'koshery@koshery.example', role: 'gm', full_name: 'عم صابر', status: 'active' },
+    { id: 's9', company_id: 'c7', email: 'wadi@wadi-farm.example', role: 'gm', full_name: 'أحمد الوادي', status: 'active' },
+    { id: 's10', company_id: 'c8', email: 'ruwad@ruwad.example', role: 'gm', full_name: 'طارق الرواد', status: 'active' },
+    { id: 's11', company_id: 'c8', email: 'cost@ruwad.example', role: 'cfo', full_name: 'نجلاء مراد', status: 'suspended' },
+    { id: 's12', company_id: 'c9', email: 'horreya@horreya.example', role: 'gm', full_name: 'فتحي الحرية', status: 'suspended' },
+    { id: 's13', company_id: 'c10', email: 'noon@noon-academy.example', role: 'gm', full_name: 'سارة نون', status: 'active' }
+  ],
+  devices: [
+    { id: 'd1', company_id: 'c1', device_id: 'dev-a91f', device_label: 'لابتوب المكتب', device_type: 'desktop', is_approved: true, last_seen_at: iso(addDays(TODAY, 0)) },
+    { id: 'd2', company_id: 'c1', device_id: 'dev-b22c', device_label: 'موبايل المدير', device_type: 'mobile', is_approved: true, last_seen_at: iso(addDays(TODAY, -1)) },
+    { id: 'd3', company_id: 'c1', device_id: 'dev-c77d', device_label: 'تابلت الفرع', device_type: 'tablet', is_approved: true, last_seen_at: iso(addDays(TODAY, -2)) },
+    { id: 'd4', company_id: 'c1', device_id: 'dev-x10a', device_label: 'جهاز غير معروف', device_type: 'desktop', is_approved: false, last_seen_at: iso(addDays(TODAY, 0)) },
+    { id: 'd5', company_id: 'c2', device_id: 'dev-d31e', device_label: 'لابتوب أمل', device_type: 'desktop', is_approved: true, last_seen_at: iso(addDays(TODAY, -1)) },
+    { id: 'd6', company_id: 'c3', device_id: 'dev-e88b', device_label: 'موبايل الورشة', device_type: 'mobile', is_approved: true, last_seen_at: iso(addDays(TODAY, 0)) },
+    { id: 'd7', company_id: 'c4', device_id: 'dev-f42a', device_label: 'لابتوب المخزن', device_type: 'desktop', is_approved: true, last_seen_at: iso(addDays(TODAY, -1)) },
+    { id: 'd8', company_id: 'c4', device_id: 'dev-g19c', device_label: 'موبايل المندوب', device_type: 'mobile', is_approved: true, last_seen_at: iso(addDays(TODAY, 0)) },
+    { id: 'd9', company_id: 'c5', device_id: 'dev-h55d', device_label: 'كمبيوتر الاستقبال', device_type: 'desktop', is_approved: true, last_seen_at: iso(addDays(TODAY, -3)) },
+    { id: 'd10', company_id: 'c6', device_id: 'dev-i63f', device_label: 'تابلت الكاشير', device_type: 'tablet', is_approved: true, last_seen_at: iso(addDays(TODAY, 0)) },
+    { id: 'd11', company_id: 'c7', device_id: 'dev-j07g', device_label: 'موبايل المزرعة', device_type: 'mobile', is_approved: true, last_seen_at: iso(addDays(TODAY, -1)) },
+    { id: 'd12', company_id: 'c8', device_id: 'dev-k91h', device_label: 'لابتوب الموقع', device_type: 'desktop', is_approved: true, last_seen_at: iso(addDays(TODAY, -1)) },
+    { id: 'd13', company_id: 'c10', device_id: 'dev-l28i', device_label: 'لابتوب الأكاديمية', device_type: 'desktop', is_approved: true, last_seen_at: iso(addDays(TODAY, 0)) }
+  ],
+  subscriptions: [
+    { id: 'sub1', account_email: 'owner@alnoor.example', company_id: 'c1', plan: 'pro', cycle: 'monthly', status: 'active', started_at: iso(addMonths(TODAY, -9)), period_end: iso(addDays(TODAY, 12)), trial_ends_at: null },
+    { id: 'sub2', account_email: 'amal@amal-office.example', company_id: 'c2', plan: 'normal', cycle: 'monthly', status: 'active', started_at: iso(addMonths(TODAY, -7)), period_end: iso(addDays(TODAY, 8)), trial_ends_at: null },
+    { id: 'sub3', account_email: 'delta@delta-works.example', company_id: 'c3', plan: 'normal', cycle: 'monthly', status: 'trialing', started_at: iso(addDays(TODAY, -6)), period_end: iso(addDays(TODAY, 8)), trial_ends_at: iso(addDays(TODAY, 8)) },
+    { id: 'sub4', account_email: 'smart@smart-dist.example', company_id: 'c4', plan: 'pro', cycle: 'annual', status: 'active', started_at: iso(addMonths(TODAY, -5)), period_end: iso(addMonths(TODAY, 7)), trial_ends_at: null },
+    { id: 'sub5', account_email: 'shefa@shefa-clinic.example', company_id: 'c5', plan: 'normal', cycle: 'monthly', status: 'past_due', started_at: iso(addMonths(TODAY, -4)), period_end: iso(addDays(TODAY, -5)), trial_ends_at: null },
+    { id: 'sub6', account_email: 'koshery@koshery.example', company_id: 'c6', plan: 'normal', cycle: 'monthly', status: 'active', started_at: iso(addMonths(TODAY, -3)), period_end: iso(addDays(TODAY, 17)), trial_ends_at: null },
+    { id: 'sub7', account_email: 'wadi@wadi-farm.example', company_id: 'c7', plan: 'normal', cycle: 'monthly', status: 'trialing', started_at: iso(addDays(TODAY, -11)), period_end: iso(addDays(TODAY, 3)), trial_ends_at: iso(addDays(TODAY, 3)) },
+    { id: 'sub8', account_email: 'ruwad@ruwad.example', company_id: 'c8', plan: 'pro', cycle: 'monthly', status: 'active', started_at: iso(addMonths(TODAY, -8)), period_end: iso(addDays(TODAY, 21)), trial_ends_at: null },
+    { id: 'sub9', account_email: 'horreya@horreya.example', company_id: 'c9', plan: 'normal', cycle: 'monthly', status: 'canceled', started_at: iso(addMonths(TODAY, -10)), period_end: iso(addDays(TODAY, -20)), trial_ends_at: null },
+    { id: 'sub10', account_email: 'noon@noon-academy.example', company_id: 'c10', plan: 'normal', cycle: 'annual', status: 'active', started_at: iso(addMonths(TODAY, -2)), period_end: iso(addMonths(TODAY, 10)), trial_ends_at: null }
+  ],
+  events: [
+    { id: 'e1', account_email: 'smart@smart-dist.example', type: 'payment', amount: 4990, at: iso(addDays(TODAY, -2)), note: 'دفعة سنوية · Pro' },
+    { id: 'e2', account_email: 'koshery@koshery.example', type: 'payment', amount: 249, at: iso(addDays(TODAY, -3)), note: 'دفعة شهرية · عادي' },
+    { id: 'e3', account_email: 'noon@noon-academy.example', type: 'plan_change', amount: null, at: iso(addDays(TODAY, -5)), note: 'من تجربة إلى عادي سنوي' },
+    { id: 'e4', account_email: 'shefa@shefa-clinic.example', type: 'failed', amount: 249, at: iso(addDays(TODAY, -5)), note: 'الدفعة لم تُحصَّل · متأخر' },
+    { id: 'e5', account_email: 'delta@delta-works.example', type: 'trial_start', amount: null, at: iso(addDays(TODAY, -6)), note: 'بداية تجربة ١٤ يوم' },
+    { id: 'e6', account_email: 'horreya@horreya.example', type: 'canceled', amount: null, at: iso(addDays(TODAY, -20)), note: 'إلغاء بنهاية الفترة' }
+  ],
+  grants: [],
+  payment_settings: {
+    instapay_address: '01016503763', wallet_number: '01016503763',
+    proof_channel: 'whatsapp', proof_target: '01016503763', note: null
+  },
+  account_limits: [
+    { email: 'owner@alnoor.example', max_businesses: 3, max_devices_total: 5 },
+    { email: 'amal@amal-office.example', max_businesses: 1 },
+    { email: 'delta@delta-works.example', max_businesses: 1 },
+    { email: 'smart@smart-dist.example', max_businesses: 3 },
+    { email: 'shefa@shefa-clinic.example', max_businesses: 1 },
+    { email: 'koshery@koshery.example', max_businesses: 1 },
+    { email: 'wadi@wadi-farm.example', max_businesses: 1 },
+    { email: 'ruwad@ruwad.example', max_businesses: 3 },
+    { email: 'horreya@horreya.example', max_businesses: 1 },
+    { email: 'noon@noon-academy.example', max_businesses: 1 }
+  ],
+  logs: [
+    { id: 'l1', email: 'owner@alnoor.example', outcome: 'allowed', reason: 'دخول ناجح', device_label: 'لابتوب المكتب', created_at: iso(addDays(TODAY, 0)) },
+    { id: 'l2', email: 'finance@alnoor.example', outcome: 'allowed', reason: 'دخول ناجح', device_label: 'موبايل المدير', created_at: iso(addDays(TODAY, 0)) },
+    { id: 'l3', email: 'owner@alnoor.example', outcome: 'blocked_device_limit', reason: 'تجاوز حد الأجهزة (٣/٣) · جهاز جديد', device_label: 'جهاز غير معروف', created_at: iso(addDays(TODAY, 0)) },
+    { id: 'l4', email: 'amal@amal-office.example', outcome: 'allowed', reason: 'دخول ناجح', device_label: 'لابتوب أمل', created_at: iso(addDays(TODAY, -1)) },
+    { id: 'l5', email: 'cost@ruwad.example', outcome: 'blocked_invalid_credentials', reason: 'كلمة مرور خاطئة (محاولة ٣)', device_label: 'لابتوب الموقع', created_at: iso(addDays(TODAY, -1)) },
+    { id: 'l6', email: 'smart@smart-dist.example', outcome: 'allowed', reason: 'دخول ناجح', device_label: 'لابتوب المخزن', created_at: iso(addDays(TODAY, -1)) },
+    { id: 'l7', email: 'horreya@horreya.example', outcome: 'denied_unapproved_device', reason: 'جهاز غير معتمد · الحساب موقوف', device_label: 'موبايل', created_at: iso(addDays(TODAY, -2)) },
+    { id: 'l8', email: 'koshery@koshery.example', outcome: 'allowed', reason: 'دخول ناجح', device_label: 'تابلت الكاشير', created_at: iso(addDays(TODAY, -2)) },
+    { id: 'l9', email: 'wadi@wadi-farm.example', outcome: 'allowed', reason: 'دخول ناجح', device_label: 'موبايل المزرعة', created_at: iso(addDays(TODAY, -3)) },
+    { id: 'l10', email: 'shefa@shefa-clinic.example', outcome: 'limit_exceeded_seats', reason: 'محاولة إضافة مقعد فوق الحد', device_label: 'كمبيوتر الاستقبال', created_at: iso(addDays(TODAY, -4)) }
+  ],
+  alerts: [
+    { id: 'a1', email: 'owner@alnoor.example', alert_type: 'device_limit', title: 'محاولة دخول بجهاز رابع', details: 'الشركة على حد ٣ أجهزة', device_id: 'dev-x10a', is_read: false, created_at: iso(addDays(TODAY, 0)) },
+    { id: 'a2', email: 'cost@ruwad.example', alert_type: 'failed_login', title: '٣ محاولات دخول فاشلة', details: 'مقعد موقوف', device_id: 'dev-k91h', is_read: false, created_at: iso(addDays(TODAY, -1)) },
+    { id: 'a3', email: 'horreya@horreya.example', alert_type: 'account_suspended', title: 'محاولة دخول على حساب موقوف', details: 'الاشتراك ملغي', device_id: null, is_read: true, created_at: iso(addDays(TODAY, -2)) }
+  ]
+};
+
+/* ---------- preview state ---------- */
+const state = {
+  view: 'overview',
+  search: '',
+  custStatus: 'all',
+  custPlan: 'all',
+  subStatus: 'all',
+  seatFilter: 'all',
+  devFilter: 'all',
+  secFilter: 'all',
+  drawerCompany: null,
+  changes: []
+};
+
 const $ = id => document.getElementById(id);
+const q = sel => document.querySelector(sel);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtEGP = n => Number(n || 0).toLocaleString('en-US') + ' ج.م';
+const fmtDate = d => d ? new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }) : '·';
+const fmtShort = d => d ? new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' }) : '·';
+const daysFromNow = d => Math.round((new Date(d) - TODAY) / DAY);
+const sub = email => DB.subscriptions.find(s => s.account_email === String(email || '').toLowerCase());
+const company = id => DB.companies.find(c => c.id === id);
+const companyByAccount = email => DB.companies.find(c => c.account_email === String(email || '').toLowerCase());
+const companyByEmail = email => {
+  const e = String(email || '').toLowerCase();
+  const own = DB.companies.find(c => c.account_email === e);
+  if (own) return own;
+  const seat = DB.seats.find(x => String(x.email || '').toLowerCase() === e);
+  return seat ? company(seat.company_id) : null;
+};
+const OUTCOME_AR = {
+  allowed: 'مسموح',
+  blocked_device_limit: 'محظور: حد الأجهزة',
+  blocked_invalid_credentials: 'محظور: بيانات خاطئة',
+  denied_unapproved_device: 'محظور: جهاز غير معتمد',
+  limit_exceeded_seats: 'تجاوز حد المقاعد',
+  failed_login: 'محاولات دخول فاشلة',
+  account_suspended: 'حساب موقوف',
+  device_limit: 'تجاوز حد الأجهزة'
+};
+const outcomeAr = code => OUTCOME_AR[code] || String(code || '').replace(/_/g, ' ');
+const seatsOf = cid => DB.seats.filter(s => s.company_id === cid);
+const devicesOf = cid => DB.devices.filter(d => d.company_id === cid);
+const limitOf = email => {
+  const row = DB.account_limits.find(l => l.email === String(email || '').toLowerCase());
+  return row ? Number(row.max_businesses) : 1;
+};
+const priceOf = s => s ? (s.cycle === 'annual' ? PLANS[s.plan].annual : PLANS[s.plan].monthly) : 0;
+const mrrOf = s => s ? (s.cycle === 'annual' ? PLANS[s.plan].annual / 12 : PLANS[s.plan].monthly) : 0;
 
-let saCompanies = [];
-let saSeats = [];
-let saLimits = [];
-let saDevices = [];
-let saAlerts = [];
-let saLogs = [];
-let activeTab = 'all';
-
-function setSaView(view){
-  $('saAuth').classList.toggle('hidden', view !== 'auth');
-  $('saApp').classList.toggle('hidden', view !== 'app');
-}
-
-function showSaBanner(text, type = 'info'){
-  const el = $('saBannerMsg');
-  const cls = {
-    info: 'rounded border border-slate-300 bg-white text-slate-800 px-3 py-2',
-    ok: 'rounded border border-emerald-300 bg-emerald-50 text-emerald-900 px-3 py-2',
-    err: 'rounded border border-rose-300 bg-rose-50 text-rose-900 px-3 py-2'
-  };
-  el.className = (cls[type] || cls.info) + ' text-xs font-bold';
-  el.textContent = text;
-}
-
-function switchTab(tab){
-  activeTab = tab;
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tab);
-    if (btn.dataset.tab !== tab) btn.classList.add('bg-slate-50');
-    else btn.classList.remove('bg-slate-50');
+/* حدود الباقة: نوعين منفصلين. الأنشطة على الحساب، والموبايلات لكل نشاط. */
+const approvedDevices = cid => DB.devices.filter(d => d.company_id === cid && d.is_approved).length;
+/* الموبايل بيتحسب مرة واحدة على الحساب حتى لو معتمد تحت أكتر من نشاط */
+const accountDevicesOf = email => {
+  const ids = new Set();
+  companiesOf(email).forEach(c => DB.devices.filter(d => d.company_id === c.id && d.is_approved)
+    .forEach(d => ids.add(String(d.device_id || d.id))));
+  return ids.size;
+};
+const accountDeviceTotal = email => {
+  const row = DB.account_limits.find(l => l.email === String(email || '').toLowerCase());
+  return row && row.max_devices_total != null ? Number(row.max_devices_total) : null;
+};
+const businessesOf = email => DB.companies.filter(c => String(c.account_email || '').toLowerCase() === String(email || '').toLowerCase()).length;
+const companiesOf = email => DB.companies.filter(c => String(c.account_email || '').toLowerCase() === String(email || '').toLowerCase());
+/* بتطبّق حدود أجهزة الباقة: سقف كل نشاط بيرتفع بس، وسقف الاشتراك كله
+   بيبقى إجمالي الباقة إلا لو الحساب عنده أجهزة أكتر، فمفيش جهاز بيتقفل. */
+function applyPlanDevices(email, plan) {
+  const per = Number(PLANS[plan] && PLANS[plan].devices) || 0;
+  const total = Number(PLANS[plan] && PLANS[plan].devicesTotal) || 0;
+  companiesOf(email).forEach(c => {
+    if (Number(c.max_company_devices || 0) < per) c.max_company_devices = per;
   });
-  $('sec-activity').classList.toggle('hidden', !(tab === 'all' || tab === 'activity'));
-  $('sec-companies').classList.toggle('hidden', !(tab === 'all' || tab === 'companies'));
-  $('sec-forms').classList.toggle('hidden', !(tab === 'all' || tab === 'forms'));
+  const now = accountDevicesOf(email);
+  let row = DB.account_limits.find(l => l.email === String(email || '').toLowerCase());
+  if (!row) { row = { email: String(email || '').toLowerCase(), max_businesses: 1 }; DB.account_limits.push(row); }
+  row.max_devices_total = Math.max(total, now);
+  return row.max_devices_total;
 }
 
-async function isPlatformOwner(user){
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = '<span class="tick">✓</span><span>' + esc(msg) + '</span>';
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3600);
+}
+
+function logChange(text) {
+  state.changes.push({ text, at: new Date() });
+  $('changesCount').textContent = state.changes.length;
+  toast('تم في المعاينة: ' + text);
+}
+
+/* extra business on a Pro account, to show the owner-controlled limit in use */
+DB.grants.push({ id: 'g1', account_email: 'owner@alnoor.example', kind: 'devices', extra: 1,
+  reason: 'جهاز إضافي للمحاسب', granted_by: 'owner@tadaffuq.app', granted_at: iso(addDays(TODAY, -4)), revoked_at: null });
+
+DB.companies.push({ id: 'c11', name: 'فرع النور · المعادي', account_email: 'owner@alnoor.example', is_active: true, max_company_devices: 2, created_at: iso(addMonths(TODAY, -3)) });
+DB.devices.push({ id: 'd14', company_id: 'c11', device_id: 'dev-m44j', device_label: 'موبايل الفرع', device_type: 'mobile', is_approved: true, last_seen_at: iso(addDays(TODAY, -1)) });
+
+/* ---------- navigation ---------- */
+const VIEW_META = {
+  overview:      { title: 'نظرة عامة', sub: 'كل عملاء تدفق واشتراكاتهم في مكان واحد' },
+  customers:     { title: 'العملاء', sub: 'شركات، مقاعد، أجهزة، وحد الأنشطة' },
+  seats:         { title: 'المقاعد', sub: 'كل مقعد في المنصة، الشركة والدور والحالة' },
+  devices:       { title: 'الأجهزة', sub: 'كل جهاز، شركته وحسابه وحالته' },
+  subscriptions: { title: 'الاشتراكات', sub: 'باقة كل حساب ودورتها وتاريخ تجديدها' },
+  plans:         { title: 'الباقات والأسعار', sub: 'الأسعار اللي بتتباع بيها المنصة' },
+  security:      { title: 'الرقابة والأمان', sub: 'محاولات الدخول وتجاوز الحدود' }
+};
+
+function go(view) {
+  state.view = view;
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+  const el = $('view-' + view);
+  if (el) el.classList.remove('hidden');
+  $('viewTitle').textContent = VIEW_META[view].title;
+  $('viewSub').textContent = VIEW_META[view].sub;
+  window.scrollTo({ top: 0 });
+  try { history.replaceState(null, '', '#' + view); } catch (e) {}
+}
+
+/* ---------- overview ---------- */
+function renderOverview() {
+  const active = DB.subscriptions.filter(s => s.status === 'active');
+  const trials = DB.subscriptions.filter(s => s.status === 'trialing');
+  const pastDue = DB.subscriptions.filter(s => s.status === 'past_due');
+  const mrr = active.reduce((n, s) => n + mrrOf(s), 0);
+  const annualBook = active.filter(s => s.cycle === 'annual').reduce((n, s) => n + PLANS[s.plan].annual, 0);
+  const trialsSoon = trials.filter(s => daysFromNow(s.trial_ends_at) <= 7).length;
+  const activeCompanies = DB.companies.filter(c => c.is_active).length;
+
+  $('kpiGrid').innerHTML = [
+    kpi('عملاء نشطون', activeCompanies, 'شركة', '+' + DB.companies.filter(c => daysFromNow(c.created_at) > -30).length + ' خلال ٣٠ يوم'),
+    kpi('اشتراكات نشطة', active.length, 'حساب', trials.length + ' في فترة تجربة'),
+    kpi('إيراد شهري متكرر', Number(mrr.toFixed(0)).toLocaleString('en-US'), 'ج.م', 'سنوي محصَّل: ' + fmtEGP(annualBook), 'up'),
+    kpi('متأخرات', pastDue.length, 'حساب', fmtEGP(pastDue.reduce((n, s) => n + priceOf(s), 0)) + ' مش محصّلة', pastDue.length ? 'down' : ''),
+    kpi('تجارب تنتهي خلال ٧ أيام', trialsSoon, 'تجربة', 'محتاجة متابعة', trialsSoon ? 'down' : '')
+  ].join('');
+
+  /* chart: 6 months of MRR by plan */
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const end = new Date(TODAY.getFullYear(), TODAY.getMonth() - i + 1, 0);
+    let n = 0, p = 0;
+    DB.subscriptions.forEach(s => {
+      const start = new Date(s.started_at);
+      const stop = s.status === 'canceled' ? new Date(s.period_end) : null;
+      if (start > end) return;
+      if (stop && stop < end) return;
+      if (s.plan === 'pro') p += mrrOf(s); else n += mrrOf(s);
+    });
+    months.push({ label: end.toLocaleDateString('ar-EG', { month: 'short' }), n: Math.round(n), p: Math.round(p) });
+  }
+  const max = Math.max(...months.map(m => m.n + m.p), 1);
+  $('mrrChart').innerHTML = months.map(m => {
+    const hN = Math.round((m.n / max) * 118), hP = Math.round((m.p / max) * 118);
+    return '<div class="bar-col">' +
+      '<div class="bar-val">' + (m.n + m.p).toLocaleString('en-US') + '</div>' +
+      '<div class="bar-stack">' +
+        '<div class="bar normal" style="height:' + hN + 'px"></div>' +
+        '<div class="bar pro" style="height:' + hP + 'px"></div>' +
+      '</div>' +
+      '<div class="bar-label">' + m.label + '</div></div>';
+  }).join('');
+
+  /* attention */
+  const items = [];
+  pastDue.forEach(s => {
+    const c = companyByAccount(s.account_email);
+    items.push({ tone: 'danger', icon: '!', title: (c ? c.name : s.account_email) + ' · دفع متأخر',
+      sub: fmtEGP(priceOf(s)) + ' متأخرة ' + Math.abs(daysFromNow(s.period_end)) + ' يوم',
+      action: 'تسجيل دفعة', act: 'pay', id: s.id });
+  });
+  trials.filter(s => daysFromNow(s.trial_ends_at) <= 7).forEach(s => {
+    const c = companyByAccount(s.account_email);
+    items.push({ tone: 'warn', icon: '⏳', title: (c ? c.name : s.account_email) + ' · التجربة تنتهي قريب',
+      sub: 'باقي ' + daysFromNow(s.trial_ends_at) + ' يوم · ' + fmtDate(s.trial_ends_at),
+      action: 'تحويل لباقة', act: 'plan', id: s.id });
+  });
+  DB.devices.filter(d => !d.is_approved).forEach(d => {
+    const c = company(d.company_id);
+    items.push({ tone: 'info', icon: '⌘', title: 'جهاز جديد محتاج اعتماد', sub: (c ? c.name : '') + ' · ' + d.device_label,
+      action: 'اعتماد', act: 'approve-device', id: d.id });
+  });
+  const unread = DB.alerts.filter(a => !a.is_read).length;
+  if (unread) items.push({ tone: 'warn', icon: '⚠', title: unread + ' تنبيه أمني غير مقروء', sub: 'من سجل الدخول وتجاوز الحدود', action: 'افتح السجل', act: 'goto-sec', id: '' });
+  $('attentionList').innerHTML = items.length ? items.map(i =>
+    '<li><span class="att-ic ' + i.tone + '">' + i.icon + '</span>' +
+    '<div class="att-body"><div class="att-title">' + esc(i.title) + '</div><div class="att-sub">' + esc(i.sub) + '</div></div>' +
+    '<button type="button" class="btn sm ghost" data-act="' + i.act + '" data-id="' + i.id + '">' + i.action + '</button></li>'
+  ).join('') : '<li><div class="att-body"><div class="att-title">مفيش حاجة محتاجة انتباهك</div><div class="att-sub">كل الاشتراكات منتظمة</div></div></li>';
+
+  /* feed */
+  const feed = DB.events.slice().sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 7);
+  $('eventsFeed').innerHTML = feed.map(e => {
+    const c = companyByAccount(e.account_email);
+    const label = { payment: 'دفعة', plan_change: 'تغيير باقة', failed: 'دفعة فشلت', trial_start: 'بداية تجربة', canceled: 'إلغاء', renew: 'تجديد', grant: 'زيادة استثنائية', grant_revoked: 'إرجاع زيادة' }[e.type] || e.type;
+    return '<li><span class="feed-when">' + fmtShort(e.at) + '</span>' +
+      '<span class="feed-what"><b>' + esc(c ? c.name : e.account_email) + '</b> · ' + esc(label) + '<br><span class="cell-sub">' + esc(e.note || '') + '</span></span>' +
+      (e.amount ? '<span class="feed-amt">' + fmtEGP(e.amount) + '</span>' : '') + '</li>';
+  }).join('');
+
+  /* donut */
+  const counts = { normal: 0, pro: 0, canceled: 0 };
+  DB.subscriptions.forEach(s => {
+    if (s.status === 'canceled') counts.canceled++;
+    else if (s.plan === 'pro') counts.pro++;
+    else counts.normal++;
+  });
+  const total = DB.subscriptions.length;
+  const deg = v => (v / total) * 360;
+  let acc = 0;
+  const stops = [];
+  [['#4f46e5', counts.normal], ['#059669', counts.pro], ['#cbd5e1', counts.canceled]].forEach(([col, v]) => {
+    const d = deg(v);
+    stops.push(col + ' ' + acc + 'deg ' + (acc + d) + 'deg');
+    acc += d;
+  });
+  $('planDonut').style.background = 'conic-gradient(' + stops.join(',') + ')';
+  $('planDonut').innerHTML = '<div class="donut-center"><strong>' + total + '</strong><span>اشتراك</span></div>';
+  $('planLegend').innerHTML = [
+    ['#4f46e5', 'عادي', counts.normal],
+    ['#059669', 'Pro', counts.pro],
+    ['#cbd5e1', 'ملغي', counts.canceled]
+  ].map(([c, n, v]) => '<li><i class="dot" style="background:' + c + '"></i>' + n + '<span class="val">' + v + '</span></li>').join('');
+}
+
+function kpi(label, value, unit, foot, tone) {
+  return '<div class="kpi' + (tone === 'down' ? ' alert' : '') + '">' +
+    '<div class="kpi-label">' + esc(label) + '</div>' +
+    '<div class="kpi-value num">' + value + (unit ? ' <small>' + unit + '</small>' : '') + '</div>' +
+    '<div class="kpi-foot ' + (tone || '') + '">' + esc(foot || '') + '</div></div>';
+}
+
+/* ---------- customers ---------- */
+function renderCustomers() {
+  const term = state.search.trim().toLowerCase();
+  let rows = DB.companies.slice();
+  if (state.custStatus === 'active') rows = rows.filter(c => c.is_active);
+  if (state.custStatus === 'suspended') rows = rows.filter(c => !c.is_active);
+  if (state.custPlan !== 'all') rows = rows.filter(c => (sub(c.account_email) || {}).plan === state.custPlan);
+  if (term) rows = rows.filter(c => (c.name + ' ' + c.account_email).toLowerCase().includes(term));
+
+  $('customersBody').innerHTML = rows.map(c => {
+    const s = sub(c.account_email);
+    const plan = s ? PLANS[s.plan] : null;
+    const used = DB.companies.filter(x => x.account_email === c.account_email).length;
+    const lim = limitOf(c.account_email);
+    const devOk = devicesOf(c.id).filter(d => d.is_approved).length;
+    const seats = seatsOf(c.id).filter(x => x.status === 'active').length;
+    const over = devOk > c.max_company_devices;
+    const renewIn = s && s.status !== 'canceled' ? daysFromNow(s.period_end) : null;
+    const meterCls = used > lim ? 'over' : '';
+    return '<tr>' +
+      '<td data-label="الشركة"><div><div class="cell-strong">' + esc(c.name) + '</div><div class="cell-sub">' + (c.is_active ? 'نشطة' : 'موقوفة') + '</div></div></td>' +
+      '<td data-label="الحساب"><span class="mono">' + esc(c.account_email) + '</span></td>' +
+      '<td data-label="الباقة">' + (plan ? '<span class="badge ' + s.plan + '">' + plan.name + '</span>' : '<span class="badge canceled">بدون اشتراك</span>') + '</td>' +
+      '<td data-label="الأنشطة"><div class="meter"><div class="meter-bar"><div class="meter-fill ' + meterCls + '" style="width:' + Math.min(100, (used / lim) * 100) + '%"></div></div><span class="meter-txt">' + used + ' من ' + lim + '</span></div></td>' +
+      '<td data-label="المقاعد">' + seats + '</td>' +
+      '<td data-label="الأجهزة"><span class="' + (over ? 'badge violation' : '') + '">' + devOk + ' من ' + c.max_company_devices + '</span></td>' +
+      '<td data-label="الحالة">' + (c.is_active ? '<span class="badge active">نشطة</span>' : '<span class="badge suspended">موقوفة</span>') + '</td>' +
+      '<td data-label="التجديد">' + (s && s.status !== 'canceled' ? '<div>' + fmtDate(s.period_end) + '</div><div class="cell-sub">' + (renewIn >= 0 ? 'بعد ' + renewIn + ' يوم' : 'متأخر ' + Math.abs(renewIn) + ' يوم') + '</div>' : '·') + '</td>' +
+      '<td><div class="row-actions">' +
+        (s ? '' : '<button type="button" class="btn sm ok" data-act="pay" data-id="' + esc(c.account_email) + '">تفعيل بدفعة</button>') +
+        '<button type="button" class="btn sm ghost" data-act="open" data-id="' + c.id + '">تفاصيل</button></div></td>' +
+      '</tr>';
+  }).join('');
+  $('customersEmpty').classList.toggle('hidden', rows.length > 0);
+}
+
+/* ---------- subscriptions ---------- */
+function renderSubscriptions() {
+  const term = state.search.trim().toLowerCase();
+  let rows = DB.subscriptions.slice();
+  if (state.subStatus !== 'all') rows = rows.filter(s => s.status === state.subStatus);
+  if (term) rows = rows.filter(s => {
+    const c = companyByAccount(s.account_email);
+    return (s.account_email + ' ' + (c ? c.name : '')).toLowerCase().includes(term);
+  });
+  const rank = { past_due: 0, trialing: 1, active: 2, canceled: 3 };
+  rows.sort((a, b) => (rank[a.status] - rank[b.status]) || (new Date(a.period_end) - new Date(b.period_end)));
+
+  const active = DB.subscriptions.filter(s => s.status === 'active');
+  const mrr = active.reduce((n, s) => n + mrrOf(s), 0);
+  $('subKpiGrid').innerHTML = [
+    kpi('نشط', active.length, 'حساب', 'بيتحصّل منهم ' + fmtEGP(Math.round(mrr)) + ' شهريًا', 'up'),
+    kpi('تجربة', DB.subscriptions.filter(s => s.status === 'trialing').length, 'حساب', '١٤ يوم بدون بطاقة'),
+    kpi('متأخر', DB.subscriptions.filter(s => s.status === 'past_due').length, 'حساب', 'محتاج متابعة', 'down'),
+    kpi('ملغي', DB.subscriptions.filter(s => s.status === 'canceled').length, 'حساب', 'اتوقف بنهاية الفترة')
+  ].join('');
+
+  $('subsBody').innerHTML = rows.map(s => {
+    const c = companyByEmail(s.account_email);
+    const plan = PLANS[s.plan];
+    const end = s.status === 'trialing' ? s.trial_ends_at : s.period_end;
+    const inDays = daysFromNow(end);
+    const endLabel = s.status === 'trialing' ? 'نهاية التجربة' : 'التجديد';
+    return '<tr>' +
+      '<td data-label="الحساب"><div><div class="cell-strong">' + esc(c ? c.name : '·') + '</div><span class="mono cell-sub">' + esc(s.account_email) + '</span></div></td>' +
+      '<td data-label="الباقة"><span class="badge ' + s.plan + '">' + plan.name + '</span></td>' +
+      '<td data-label="الدورة">' + (s.cycle === 'annual' ? 'سنوي' : 'شهري') + '</td>' +
+      '<td data-label="السعر"><span class="cell-strong num">' + fmtEGP(priceOf(s)) + '</span></td>' +
+      '<td data-label="الحالة"><span class="badge ' + s.status + '">' + STATUS_AR[s.status] + '</span></td>' +
+      '<td data-label="بداية">' + fmtShort(s.started_at) + '</td>' +
+      '<td data-label="' + endLabel + '"><div>' + fmtDate(end) + '</div><div class="cell-sub">' + (inDays >= 0 ? 'بعد ' + inDays + ' يوم' : 'فات ' + Math.abs(inDays) + ' يوم') + '</div></td>' +
+      '<td><div class="row-actions">' +
+        (s.status === 'canceled'
+          ? '<button type="button" class="btn sm ghost" data-act="manage" data-id="' + s.id + '">إعادة تفعيل</button>'
+          : '<button type="button" class="btn sm ok" data-act="pay" data-id="' + s.id + '">تسجيل دفعة</button>' +
+            '<button type="button" class="btn sm ghost" data-act="manage" data-id="' + s.id + '">إدارة</button>') +
+      '</div></td></tr>';
+  }).join('');
+  $('subsEmpty').classList.toggle('hidden', rows.length > 0);
+}
+
+/* ---------- plans ---------- */
+function renderPlans() {
+  const cards = [
+    { key: 'normal', name: 'عادي', note: 'نشاط واحد · جهازين', feats: [
+      'نشاط واحد على المنصة',
+      'جهازين على الاشتراك كله',
+      'مقعد GM + مقعد CFO',
+      'لوحة أرقام النشاط: كاش وربح ومستحقات'
+    ] },
+    { key: 'pro', name: 'Pro', note: 'لحد ' + PLANS.pro.maxBusinesses + ' أنشطة · ' + PLANS.pro.devicesTotal + ' أجهزة على الاشتراك', feats: [
+      'لحد ' + PLANS.pro.maxBusinesses + ' أنشطة على نفس الحساب (إنت اللي بتحدد)',
+      PLANS.pro.devicesTotal + ' أجهزة على الاشتراك كله (إنت اللي بتحدد)',
+      'مقاعد GM / CFO لكل نشاط',
+      'تبديل بين الأنشطة من نفس الحساب',
+      'لوحة أرقام مستقلة لكل نشاط'
+    ] }
+  ];
+  $('planGrid').innerHTML = cards.map(c => {
+    const p = PLANS[c.key];
+    return '<div class="plan ' + (c.key === 'pro' ? 'featured' : '') + '">' +
+      '<div class="plan-top"><span class="plan-name">' + c.name + '</span><span class="tag soft">' + esc(c.note) + '</span></div>' +
+      '<div class="plan-price num">' + p.monthly + ' <small>ج.م / شهر</small></div>' +
+      '<div class="plan-alt">أو ' + p.annual.toLocaleString('en-US') + ' ج.م سنويًا' +
+        (PRICE_APPROVED.annual ? '' : ' <span class="tag warn">السنوي مقترح · مش معتمد</span>') + '</div>' +
+      '<div class="plan-limits">' +
+        '<div><span>حد الأنشطة</span><b>' + p.maxBusinesses + '</b></div>' +
+        '<div><span>أجهزة على الاشتراك</span><b>' + p.devicesTotal + '</b></div>' +
+      '</div>' +
+      (c.key === 'pro'
+        ? '<p class="plan-alt" style="margin-top:10px">توزيع مقترح للـ' + p.devicesTotal + ': جهازين لصاحب الشركة (موبايل + كمبيوتر) · واحد للمدير المالي · واحد لكل نشاط. <span class="tag warn">مقترح، مش حصة مفروضة</span></p>'
+        : '') +
+      '<ul class="plan-feats">' + c.feats.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
+      '<div class="plan-note">' + DB.subscriptions.filter(s => s.plan === c.key && s.status !== 'canceled').length + ' حساب على الباقة دي دلوقتي</div>' +
+      '</div>';
+  }).join('');
+
+  /* خانات التعديل بتعرض قيم plan_catalog الحالية */
+  const set = (id, v) => { const el = $(id); if (el) el.value = v; };
+  set('pNormalM', PLANS.normal.monthly); set('pNormalY', PLANS.normal.annual); set('pNormalTotal', PLANS.normal.devicesTotal);
+  set('pProM', PLANS.pro.monthly);       set('pProY', PLANS.pro.annual);       set('pProBiz', PLANS.pro.maxBusinesses);
+  set('pProTotal', PLANS.pro.devicesTotal);
+  const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+  setText('limNewBiz', 'عادي ' + PLANS.normal.maxBusinesses + ' · Pro ' + PLANS.pro.maxBusinesses);
+  setText('limNewDev', 'عادي ' + PLANS.normal.devicesTotal + ' · Pro ' + PLANS.pro.devicesTotal);
+  const ps = DB.payment_settings || {};
+  set('piInstapay', ps.instapay_address || '');
+  set('piWallet', ps.wallet_number || '');
+  set('piChannel', ps.proof_channel || '');
+  set('piTarget', ps.proof_target || '');
+  set('piNote', ps.note || '');
+
+  $('rulesList').innerHTML = [
+    '<b>شهري هو الافتراضي</b>، والسنوي اختياري. أول العملاء مش هيدفعوا سنة لميزة محدش جرّبها.',
+    '<b>كل الأسعار معتمدة</b>: ٥٠٠ و٨٠٠ شهري، و5,000 و8,000 سنوي (السنوي = ١٢ شهر بسعر ١٠). أي رقم هنا بيتغير من تبويب «تعديل الباقات».',
+    '<b>الأجهزة على مستوى الاشتراك مش النشاط</b>: العادي جهازين، والـPro ' + PLANS.pro.devicesTotal + ' أجهزة على الاشتراك كله مهما كان عدد الأنشطة، والجهاز الواحد بيتحسب مرة واحدة حتى لو دخل بيه أكتر من نشاط.',
+    '<b>توزيع الـ' + PLANS.pro.devicesTotal + ' مقترح مش مفروض</b>: جهازين لصاحب الشركة، وواحد للمدير المالي، وواحد لكل نشاط. النظام بيمنع الزيادة عن ' + PLANS.pro.devicesTotal + '، ومش بيفرض مين يستخدم أنهي جهاز.',
+    '<b>مفيش حد بينزل لوحده</b>: تغيير الباقة بيقترح الحد الجديد، ومش بينفّذه غير لما توافق. والنزول ممنوع تحت عدد الأنشطة أو الأجهزة الشغالة.',
+    '<b>تغيير السعر بيمشي على الجديد بس</b>، ومش بيلمس سعر أي اشتراك شغال.'
+  ].map(t => '<li>' + t + '</li>').join('');
+}
+
+/* ---------- security ---------- */
+function isViolation(o) {
+  const v = String(o || '').toLowerCase();
+  return v.startsWith('blocked') || v.includes('limit') || v.includes('exceed') || v.includes('denied') || v.includes('invalid') || v.includes('lock');
+}
+
+function renderSecurity() {
+  const term = state.search.trim().toLowerCase();
+  const logRows = DB.logs.map(l => ({
+    ts: l.created_at, email: l.email, company: (companyByEmail(l.email) || {}).name || (l.email ? 'شركة محذوفة' : '·'),
+    status: l.outcome, details: l.reason, device: l.device_label || '·', violation: isViolation(l.outcome), source: 'log'
+  }));
+  const alertRows = DB.alerts.map(a => ({
+    ts: a.created_at, email: a.email, company: (companyByEmail(a.email) || {}).name || '·',
+    status: a.alert_type, details: (a.title ? a.title + ' · ' : '') + (a.details || ''), device: a.device_id || '·',
+    violation: true, source: 'alert', alertId: a.id, isRead: a.is_read
+  }));
+  let rows = alertRows.concat(logRows).sort((a, b) => new Date(b.ts) - new Date(a.ts));
+  if (state.secFilter === 'violations') rows = rows.filter(r => r.violation);
+  if (state.secFilter === 'allowed') rows = rows.filter(r => !r.violation);
+  if (term) rows = rows.filter(r => (r.company + ' ' + r.email + ' ' + r.status + ' ' + r.details + ' ' + r.device).toLowerCase().includes(term));
+
+  $('secKpiGrid').innerHTML = [
+    kpi('محاولات الدخول', DB.logs.length + DB.alerts.length, '', 'آخر ٢٠٠ حدث'),
+    kpi('دخول ناجح', DB.logs.filter(l => !isViolation(l.outcome)).length, '', '', 'up'),
+    kpi('تجاوز حدود / محظور', DB.logs.filter(l => isViolation(l.outcome)).length + DB.alerts.length, '', '', 'down'),
+    kpi('تنبيهات غير مقروءة', DB.alerts.filter(a => !a.is_read).length, '', 'محتاجة مراجعة', 'down')
+  ].join('');
+
+  $('secBody').innerHTML = rows.map(r =>
+    '<tr>' +
+      '<td data-label="الوقت" class="nowrap">' + fmtShort(r.ts) + ' · ' + new Date(r.ts).toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' }) + '</td>' +
+      '<td data-label="الشركة"><span class="cell-strong">' + esc(r.company) + '</span></td>' +
+      '<td data-label="البريد"><span class="mono">' + esc(r.email) + '</span></td>' +
+      '<td data-label="النتيجة"><span class="badge ' + (r.violation ? 'violation' : 'ok') + '" title="' + esc(r.status) + '">' + esc(outcomeAr(r.status)) + '</span></td>' +
+      '<td data-label="التفاصيل">' + esc(r.details) + '</td>' +
+      '<td data-label="الجهاز"><span class="mono">' + esc(r.device) + '</span></td>' +
+      '<td data-label="إجراء"><div class="row-actions">' +
+        (r.source === 'alert' && !r.isRead ? '<button type="button" class="btn sm ghost" data-act="read-alert" data-id="' + r.alertId + '">مقروء</button>' : '') +
+        (r.violation ? '<button type="button" class="btn sm ok" data-act="bump" data-email="' + esc(r.email) + '" title="زيادة حد الأجهزة بمقدار ١ واعتماد الجهاز المعلّق">+1 جهاز</button>' : '') +
+      '</div></td></tr>'
+  ).join('');
+}
+
+/* ---------- drawer ---------- */
+function openDrawer(companyId) {
+  state.drawerCompany = companyId;
+  const c = company(companyId);
+  if (!c) return;
+  const s = sub(c.account_email);
+  const plan = s ? PLANS[s.plan] : null;
+  const used = DB.companies.filter(x => x.account_email === c.account_email).length;
+  const lim = limitOf(c.account_email);
+  const seats = seatsOf(c.id), devs = devicesOf(c.id);
+
+  const payCount = DB.events.filter(e => e.account_email === c.account_email).length;
+
+  $('drawerName').textContent = c.name;
+  $('drawerAccount').textContent = c.account_email;
+
+  $('drawerBody').innerHTML =
+    '<div class="dsec"><div class="dsec-head"><h3>الاشتراك</h3>' +
+      (plan ? '<span class="badge ' + s.plan + '">' + plan.name + ' · ' + (s.cycle === 'annual' ? 'سنوي' : 'شهري') + '</span>' : '<span class="badge canceled">بدون اشتراك</span>') +
+    '</div>' +
+    (!s ? '<p class="fineprint" style="margin-bottom:10px">الحساب ده لسه مفيش عليه اشتراك مسجل. سجل أول دفعة لما تستلمها، والاشتراك هيتفعّل ويتحسب من تاريخ الاستلام.</p>' +
+      '<div class="drawer-actions"><button type="button" class="btn sm primary" data-act="pay" data-id="' + esc(c.account_email) + '">تسجيل أول دفعة وتفعيل الاشتراك</button></div>' : '') +
+    (s ? '<div class="kv">' +
+      '<div><dt>الحالة</dt><dd>' + STATUS_AR[s.status] + '</dd></div>' +
+      '<div><dt>السعر</dt><dd class="num">' + fmtEGP(priceOf(s)) + '</dd></div>' +
+      '<div><dt>بداية</dt><dd>' + fmtDate(s.started_at) + '</dd></div>' +
+      '<div><dt>' + (s.status === 'trialing' ? 'نهاية التجربة' : 'التجديد') + '</dt><dd>' + fmtDate(s.status === 'trialing' ? s.trial_ends_at : s.period_end) + '</dd></div>' +
+    '</div><div class="drawer-actions" style="margin-top:10px">' +
+      '<button type="button" class="btn sm primary" data-act="manage" data-id="' + s.id + '">تغيير الباقة أو الدورة</button>' +
+      '<button type="button" class="btn sm ok" data-act="pay" data-id="' + s.id + '">تسجيل دفعة</button>' +
+    '</div>' : '') + '</div>' +
+
+    '<div class="dsec"><div class="dsec-head"><h3>حد الأنشطة</h3><span class="cell-sub">' + used + ' من ' + lim +
+      (grantSum(c.account_email, 'businesses') ? ' (+' + grantSum(c.account_email, 'businesses') + ' زيادة)' : '') + '</span></div>' +
+      '<div class="stepper"><button type="button" data-act="biz" data-email="' + esc(c.account_email) + '" data-delta="-1">−</button>' +
+      '<span class="val">' + lim + '</span>' +
+      '<button type="button" data-act="biz" data-email="' + esc(c.account_email) + '" data-delta="1">+</button>' +
+      '<button type="button" class="btn sm ghost" data-act="biz-exact" data-email="' + esc(c.account_email) + '">رقم محدد</button></div>' +
+      '<p class="fineprint" style="margin-top:8px">الباقة العادية = نشاط واحد. Pro = لحد ' + PLANS.pro.maxBusinesses + ' أنشطة. ده نفس عمود account_limits.max_businesses اللي اللوحة بتقراه اليوم، ومش بينزل تحت عدد الأنشطة الموجودة (' + used + ').</p></div>' +
+
+    '<div class="dsec"><div class="dsec-head"><h3>المقاعد (' + seats.length + ')</h3>' +
+      '<button type="button" class="btn sm ghost" data-act="add-seat" data-id="' + c.id + '">+ مقعد</button></div>' +
+      '<ul class="mini-list">' + (seats.length ? seats.map(x =>
+        '<li><span class="grow">' + esc(x.email) + '<span class="sub">' + (x.role === 'gm' ? 'مدير عام GM' : 'مدير مالي CFO') + (x.full_name ? ' · ' + esc(x.full_name) : '') + '</span></span>' +
+        '<span class="badge ' + (x.status === 'active' ? 'active' : 'suspended') + '">' + (x.status === 'active' ? 'مفعل' : 'موقوف') + '</span>' +
+        '<button type="button" class="btn sm ghost" data-act="toggle-seat" data-id="' + x.id + '">' + (x.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button></li>'
+      ).join('') : '<li class="cell-sub">لا يوجد مقاعد</li>') + '</ul></div>' +
+
+    '<div class="dsec"><div class="dsec-head"><h3>الأجهزة (' + devs.filter(d => d.is_approved).length + ' / ' + c.max_company_devices + ')</h3>' +
+      '<div class="stepper"><button type="button" data-act="devlimit" data-id="' + c.id + '" data-delta="-1"' +
+        (c.max_company_devices <= devs.filter(d => d.is_approved).length ? ' disabled title="مش بينزل تحت عدد الموبايلات المعتمدة"' : '') +
+        '>−</button><span class="val">' + c.max_company_devices + '</span>' +
+      '<button type="button" data-act="devlimit" data-id="' + c.id + '" data-delta="1">+</button></div></div>' +
+      '<p class="fineprint" style="margin:6px 0 8px">الباقة الحالية: ' + (PLANS[(s || {}).plan] ? PLANS[(s || {}).plan].name + ' · ' + PLANS[(s || {}).plan].devicesTotal + ' أجهزة على الاشتراك كله' : 'بدون اشتراك') + '. الحد مش بينزل تحت عدد الأجهزة المعتمدة.</p>' +
+      '<div class="dsec-head" style="margin-top:4px"><h3 style="font-size:12.5px">موبايلات الحساب كله</h3><span class="cell-sub">' +
+        (accountDeviceTotal(c.account_email) == null
+          ? accountDevicesOf(c.account_email) + ' · بدون حد إجمالي'
+          : accountDevicesOf(c.account_email) + ' من ' + accountDeviceTotal(c.account_email)) + '</span></div>' +
+      '<div class="row-actions" style="margin-bottom:8px">' +
+        '<button type="button" class="btn sm ghost" data-act="dev-total-set" data-email="' + esc(c.account_email) + '">تحديد حد الحساب</button>' +
+        (accountDeviceTotal(c.account_email) != null ? '<button type="button" class="btn sm ghost" data-act="dev-total-clear" data-email="' + esc(c.account_email) + '">شيل الحد الإجمالي</button>' : '') +
+      '</div>' +
+      '<ul class="mini-list">' + devs.map(d =>
+        '<li><span class="grow">' + esc(d.device_label) + '<span class="sub">' + esc(d.device_id) + ' · آخر ظهور ' + fmtShort(d.last_seen_at) + '</span></span>' +
+        '<span class="badge ' + (d.is_approved ? 'active' : 'violation') + '">' + (d.is_approved ? 'معتمد' : 'موقوف') + '</span>' +
+        '<button type="button" class="btn sm ghost" data-act="toggle-device" data-id="' + d.id + '">' + (d.is_approved ? 'إيقاف' : 'اعتماد') + '</button></li>'
+      ).join('') + '</ul></div>' +
+
+    '<div class="dsec"><div class="dsec-head"><h3>زيادة استثنائية</h3><span class="cell-sub">' +
+        activeGrants(c.account_email).length + ' نشطة</span></div>' +
+      '<div class="row-actions" style="margin-bottom:10px">' +
+        '<button type="button" class="btn sm ghost" data-act="grant" data-email="' + esc(c.account_email) + '" data-kind="devices">+ جهاز زيادة</button>' +
+        '<button type="button" class="btn sm ghost" data-act="grant" data-email="' + esc(c.account_email) + '" data-kind="businesses">+ نشاط زيادة</button>' +
+      '</div>' +
+      (activeGrants(c.account_email).length
+        ? '<ul class="mini-list">' + activeGrants(c.account_email).map(g =>
+            '<li><span class="grow">+' + g.extra + ' ' + (GRANT_KIND_AR[g.kind] || g.kind) +
+              '<span class="sub">' + esc(g.reason || 'بدون سبب') + ' · ' + esc(g.granted_by || '·') + ' · ' + fmtShort(g.granted_at) + '</span></span>' +
+            '<button type="button" class="btn sm ghost" data-act="revoke-grant" data-id="' + g.id + '">رجّعها</button></li>').join('') + '</ul>'
+        : '<p class="fineprint">مفيش زيادات استثنائية على الحساب ده.</p>') +
+      '<p class="fineprint" style="margin-top:8px">الزيادة بتسري فورًا، ومفتوحة لحد ما ترجعها، وبتتسجل باسمك ووقتها في سجل العميل.</p></div>' +
+
+    '<div class="dsec"><div class="dsec-head"><h3>سجل المدفوعات</h3><span class="cell-sub">' + payCount + ' حركة</span></div>' +
+      (payCount ? '<ul class="pay-history">' + DB.events.filter(e => e.account_email === c.account_email).slice(0, 6).map(e =>
+        '<li><span class="amt">' + (e.amount ? fmtEGP(e.amount) : '-') + '</span>' +
+        '<span class="meta">' + fmtShort(e.at) + ' · ' + esc(e.method ? methodLabel(e.method) : (e.type === 'canceled' ? 'إلغاء' : 'تغيير باقة')) + (e.reference ? ' · ' + esc(e.reference) : '') + '</span></li>'
+      ).join('') + '</ul>' : '<p class="fineprint">مفيش دفعات مسجلة للحساب ده.</p>') +
+      '<div class="boundary" style="margin-top:10px">التجديد: العميل بيدخل حسابه في المنصة ويفتح صفحة «اشتراكي» ويجدد الباقة اللي إنت حددتها. الدفع الأونلاين في الصفحة دي لسه مقفول لحد ربط بوابة الدفع.</div></div>' +
+
+    '<div class="dsec"><div class="dsec-head"><h3>إجراءات الشركة</h3></div>' +
+      '<div class="drawer-actions">' +
+      '<button type="button" class="btn sm ghost" data-act="toggle-company" data-id="' + c.id + '">' + (c.is_active ? 'إيقاف الشركة' : 'تفعيل الشركة') + '</button>' +
+      '<button type="button" class="btn sm danger" data-act="delete-company" data-id="' + c.id + '">حذف الشركة</button>' +
+      '</div><p class="fineprint" style="margin-top:8px">الحذف في المعاينة شكلي بس · مش بيمسح أي بيانات حقيقية.</p></div>';
+
+  $('drawer').classList.remove('hidden');
+  $('drawerScrim').classList.remove('hidden');
+}
+
+function closeDrawer() {
+  state.drawerCompany = null;
+  $('drawer').classList.add('hidden');
+  $('drawerScrim').classList.add('hidden');
+}
+
+/* ---------- modal ---------- */
+function openModal(title, body, foot) {
+  $('modalTitle').textContent = title;
+  $('modalBody').innerHTML = body;
+  $('modalFoot').innerHTML = foot || '';
+  $('modalScrim').classList.remove('hidden');
+}
+function closeModal() {
+  $('modalScrim').classList.add('hidden');
+  $('modalBody').innerHTML = '';
+  $('modalFoot').innerHTML = '';
+}
+
+
+/* ============================================================
+   طبقة البيانات: معاينة (في الذاكرة) أو اتصال حقيقي بـ Supabase
+   ============================================================ */
+const CONFIG = {
+  mode: 'live',                 // 'preview' | 'live'
+  supabaseUrl: 'https://oorsnupcxmdqimuancsz.supabase.co',
+  supabaseKey: 'sb_publishable_nvrHdiBa-OmGnPHAXk0L1w_ZjkA8d5f'
+};
+
+let sb = null;
+if (CONFIG.mode === 'live') {
+  if (!window.supabase) throw new Error('Supabase client library is not loaded');
+  sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
+}
+
+const mapSubRow = r => ({
+  id: r.id,
+  account_email: String(r.account_email || '').toLowerCase(),
+  company_id: r.company_id || null,
+  plan: r.plan_code,
+  cycle: r.billing_cycle,
+  status: r.status,
+  price_egp: Number(r.price_egp || 0),
+  started_at: r.started_at,
+  period_end: r.current_period_end,
+  trial_ends_at: r.trial_ends_at,
+  cancel_at_period_end: !!r.cancel_at_period_end,
+  notes: r.notes || null
+});
+
+const mapEventRow = r => ({
+  id: r.id,
+  account_email: String(r.account_email || '').toLowerCase(),
+  type: r.event_type,
+  amount: r.amount_egp == null ? null : Number(r.amount_egp),
+  at: r.created_at,
+  note: r.note || '',
+  method: r.method || null,
+  reference: r.reference || null,
+  actor: r.actor || null
+});
+
+function applyPlanCatalog(rows) {
+  if (!Array.isArray(rows) || !rows.length) return;
+  rows.forEach(p => {
+    const key = String(p.code || '').toLowerCase();
+    if (!PLANS[key]) return;
+    if (p.price_monthly != null) PLANS[key].monthly = Number(p.price_monthly);
+    if (p.price_annual != null) PLANS[key].annual = Number(p.price_annual);
+    if (p.max_businesses != null) PLANS[key].maxBusinesses = Number(p.max_businesses);
+    if (p.max_devices != null) PLANS[key].devices = Number(p.max_devices);
+    if (p.max_devices_total != null) PLANS[key].devicesTotal = Number(p.max_devices_total);
+  });
+}
+
+/* ---------- معاينة: نفس أسماء الجداول، بس في الذاكرة ---------- */
+const mockRepo = {
+  async loadAll() { return DB; },
+  async setCompanyDevices(id, n) {
+    const c = company(id); if (!c) return;
+    const next = Math.max(1, Math.round(n));
+    const on = approvedDevices(id);
+    if (next < on) throw new Error('الحد الجديد (' + next + ') أقل من عدد الموبايلات المعتمدة (' + on + ')');
+    c.max_company_devices = next;
+  },
+  async setCompanyActive(id, v) { const c = company(id); if (c) c.is_active = !!v; },
+  async setDeviceApproved(id, v) {
+    const d = DB.devices.find(x => x.id === id);
+    if (!d) return;
+    if (v && !d.is_approved) {
+      const c = company(d.company_id);
+      const on = approvedDevices(d.company_id);
+      const cap = Number((c || {}).max_company_devices || 0);
+      if (on >= cap) throw new Error('وصل حد الموبايلات للنشاط ده (' + on + ' من ' + cap + ')');
+      const email = (c || {}).account_email;
+      const total = accountDeviceTotal(email);
+      if (total != null && accountDevicesOf(email) >= total) {
+        throw new Error('وصل حد الموبايلات على الحساب كله (' + total + ')');
+      }
+    }
+    d.is_approved = !!v;
+  },
+  async grantExtra(email, kind, extra, reason) {
+    const e = String(email || '').toLowerCase();
+    const n = Math.max(1, Math.round(extra || 1));
+    const g = { id: 'g' + Date.now(), account_email: e, kind, extra: n, reason: reason || null,
+      granted_by: state.actor || DEMO_OWNER, granted_at: iso(new Date()), revoked_at: null };
+    DB.grants.push(g);
+    let row = DB.account_limits.find(l => l.email === e);
+    if (!row) { row = { email: e, max_businesses: 1, max_devices_total: 0 }; DB.account_limits.push(row); }
+    if (kind === 'businesses') row.max_businesses = Number(row.max_businesses || 1) + n;
+    else row.max_devices_total = Number(row.max_devices_total || 0) + n;
+    DB.events.unshift({ id: 'e' + Date.now(), account_email: e, type: 'grant', amount: n, at: iso(new Date()),
+      note: (kind === 'businesses' ? 'نشاط' : 'جهاز') + ' +' + n + (reason ? ' · ' + reason : ''), actor: state.actor || DEMO_OWNER });
+    return g;
+  },
+  async revokeGrant(id, note) {
+    const g = DB.grants.find(x => x.id === id);
+    if (!g) throw new Error('الزيادة مش موجودة');
+    if (g.revoked_at) throw new Error('الزيادة دي اتشالت قبل كده');
+    g.revoked_at = iso(new Date());
+    const row = DB.account_limits.find(l => l.email === g.account_email);
+    if (row) {
+      if (g.kind === 'businesses') row.max_businesses = Math.max(1, businessesOf(g.account_email), Number(row.max_businesses || 1) - g.extra);
+      else row.max_devices_total = Math.max(0, accountDevicesOf(g.account_email), Number(row.max_devices_total || 0) - g.extra);
+    }
+    DB.events.unshift({ id: 'e' + Date.now(), account_email: g.account_email, type: 'grant_revoked', amount: g.extra,
+      at: iso(new Date()), note: (g.kind === 'businesses' ? 'نشاط' : 'جهاز') + ' -' + g.extra + (note ? ' · ' + note : ''), actor: state.actor || DEMO_OWNER });
+  },
+  async setPaymentSettings(p) { DB.payment_settings = Object.assign({}, DB.payment_settings, p); },
+  async setAccountDeviceTotal(email, n) {
+    const e = String(email || '').toLowerCase();
+    const now = accountDevicesOf(e);
+    if (n != null && Number(n) < now) throw new Error('الحد (' + n + ') أقل من عدد الموبايلات المعتمدة على الحساب (' + now + ')');
+    let row = DB.account_limits.find(l => l.email === e);
+    if (!row) { row = { email: e, max_businesses: 1 }; DB.account_limits.push(row); }
+    row.max_devices_total = n == null ? null : Number(n);
+  },
+  async setSeatStatus(id, v) { const s = DB.seats.find(x => x.id === id); if (s) s.status = v; },
+  async setBusinessLimit(email, n) {
+    const next = Math.max(1, Math.round(n));
+    const have = businessesOf(email);
+    if (next < have) throw new Error('الحد الجديد (' + next + ') أقل من عدد الأنشطة الموجودة (' + have + ')');
+    upsertLimit(email, next);
+  },
+  async setPlanConfig(p) {
+    const plan = PLANS[p.code];
+    if (!plan) return;
+    if (p.monthly != null) plan.monthly = Number(p.monthly);
+    if (p.annual != null) plan.annual = Number(p.annual);
+    if (p.maxBusinesses != null) plan.maxBusinesses = Math.max(1, Number(p.maxBusinesses));
+    if (p.devices != null) plan.devices = Math.max(1, Number(p.devices));
+    if (p.devicesTotal != null) plan.devicesTotal = Math.max(1, Number(p.devicesTotal));
+  },
+  async addSeat(row) { DB.seats.push(Object.assign({ id: 's' + Date.now(), status: 'active' }, row)); },
+  async addCompany(row) {
+    const id = 'c' + Date.now();
+    DB.companies.push(Object.assign({ id, is_active: true, created_at: iso(TODAY) }, row));
+    return id;
+  },
+  async deleteCompany(id) {
+    DB.seats = DB.seats.filter(s => s.company_id !== id);
+    DB.devices = DB.devices.filter(d => d.company_id !== id);
+    DB.companies = DB.companies.filter(c => c.id !== id);
+  },
+  async recordManualPayment(p) {
+    let s = sub(p.account_email);
+    if (!s) {
+      s = { id: 'sub' + Date.now(), account_email: p.account_email, company_id: (companyByAccount(p.account_email) || {}).id || null,
+            plan: p.plan, cycle: p.cycle, status: 'active', started_at: iso(TODAY), period_end: null, trial_ends_at: null };
+      DB.subscriptions.push(s);
+    }
+    s.plan = p.plan;
+    s.cycle = p.cycle;
+    s.status = 'active';
+    s.trial_ends_at = null;
+    const base = s.period_end && new Date(s.period_end) > TODAY ? new Date(s.period_end) : new Date(TODAY);
+    s.period_end = iso(p.cycle === 'annual' ? addMonths(base, 12) : addMonths(base, 1));
+    if (p.applyDevices) applyPlanDevices(p.account_email, p.plan);
+    DB.events.unshift({ id: 'e' + Date.now(), account_email: p.account_email, type: 'payment', amount: p.amount,
+      at: iso(TODAY), note: p.note || '', method: p.method, reference: p.reference || null, actor: p.actor || null });
+    return s;
+  },
+  async setPlan(p) {
+    const s = sub(p.account_email);
+    if (!s) return;
+    s.plan = p.plan;
+    s.cycle = p.cycle;
+    if (s.status === 'trialing') { s.status = 'active'; s.trial_ends_at = null; }
+    if (p.applyLimit) upsertLimit(p.account_email, PLANS[p.plan].maxBusinesses);
+    if (p.applyDevices) applyPlanDevices(p.account_email, p.plan);
+    DB.events.unshift({ id: 'e' + Date.now(), account_email: p.account_email, type: 'plan_change', amount: null,
+      at: iso(TODAY), note: 'الباقة الآن ' + PLANS[p.plan].name + ' · ' + (p.cycle === 'annual' ? 'سنوي' : 'شهري'), actor: p.actor || null });
+  },
+  async cancel(p) {
+    const s = sub(p.account_email);
+    if (!s) return;
+    s.status = 'canceled';
+    DB.events.unshift({ id: 'e' + Date.now(), account_email: p.account_email, type: 'canceled', amount: null, at: iso(TODAY), note: p.note || 'إلغاء', actor: p.actor || null });
+  },
+  async markAlertsRead() { DB.alerts.forEach(a => a.is_read = true); }
+};
+
+/* ---------- حقيقي: Supabase ---------- */
+function must(res, what) {
+  if (res && res.error) throw new Error((what ? what + ': ' : '') + res.error.message);
+  return res;
+}
+
+/* قاعدة الإنتاج مفيهاش إيميل على companies؛ الإيميل في company_users.email.
+   الدالة دي بتجيب إيميل الحساب لأي شركة من المقاعد (المالك الأول، وبعده الأقدم). */
+function ownerEmailFor(seats, companyId) {
+  const rows = (seats || []).filter(s => s && s.company_id === companyId);
+  const rank = r => { const v = String(r.role || '').toLowerCase();
+    return v === 'owner' ? 0 : v === 'admin' ? 1 : v === 'manager' ? 2 : 3; };
+  rows.sort((a, b) => rank(a) - rank(b) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
+  return rows.length ? String(rows[0].email || '').toLowerCase() : '';
+}
+
+const supabaseRepo = {
+  async loadAll() {
+    const [c, u, d, a, l, lim, subs, ev, plans, gr, pay] = await Promise.all([
+      sb.from('companies').select('*').order('created_at', { ascending: false }),
+      sb.from('company_users').select('*').order('created_at', { ascending: false }),
+      sb.from('user_devices').select('*').order('last_seen_at', { ascending: false }),
+      sb.from('admin_notifications').select('*').order('created_at', { ascending: false }).limit(150),
+      sb.from('access_logs').select('*').order('created_at', { ascending: false }).limit(200),
+      sb.from('account_limits').select('*'),
+      sb.from('account_subscriptions').select('*'),
+      sb.from('subscription_events').select('*').order('created_at', { ascending: false }).limit(200),
+      sb.from('plan_catalog').select('*'),
+      sb.from('subscription_grants').select('*').order('granted_at', { ascending: false }),
+      sb.rpc('get_payment_instructions')
+    ]);
+    [c, u, d, a, l, lim, subs, ev, plans, gr].forEach(r => must(r, 'load'));
+    applyPlanCatalog(plans.data);
+    const seats = u.data || [];
+    return {
+      companies: (c.data || []).map(row => Object.assign({}, row, { account_email: ownerEmailFor(seats, row.id) })),
+      seats,
+      devices: d.data || [],
+      alerts: a.data || [],
+      logs: l.data || [],
+      account_limits: lim.data || [],
+      subscriptions: (subs.data || []).map(mapSubRow),
+      events: (ev.data || []).map(mapEventRow),
+      grants: gr.data || [],
+      payment_settings: (Array.isArray(pay.data) ? pay.data[0] : pay.data) || {}
+    };
+  },
+  async setCompanyDevices(id, n) {
+    must(await sb.rpc('set_company_devices', { p_company_id: id, p_max: Math.max(1, Math.round(n)) }), 'setCompanyDevices');
+  },
+  async setCompanyActive(id, v) {
+    must(await sb.from('companies').update({ is_active: !!v }).eq('id', id), 'setCompanyActive');
+  },
+  async setDeviceApproved(id, v) {
+    must(await sb.rpc('set_device_approved', { p_device_id: id, p_approved: !!v }), 'setDeviceApproved');
+  },
+  async setPaymentSettings(p) {
+    must(await sb.rpc('set_payment_settings', {
+      p_instapay: p.instapay_address || null,
+      p_wallet: p.wallet_number || null,
+      p_channel: p.proof_channel || null,
+      p_target: p.proof_target || null,
+      p_note: p.note || null
+    }), 'setPaymentSettings');
+  },
+  async setAccountDeviceTotal(email, n) {
+    must(await sb.rpc('set_account_device_total', { p_account_email: String(email).toLowerCase(), p_max: n == null ? null : Number(n) }), 'setAccountDeviceTotal');
+  },
+  async grantExtra(email, kind, extra, reason) {
+    must(await sb.rpc('grant_extra', { p_account_email: String(email).toLowerCase(), p_kind: kind, p_extra: Math.max(1, Math.round(extra || 1)), p_reason: reason || null }), 'grantExtra');
+  },
+  async revokeGrant(id, note) {
+    must(await sb.rpc('revoke_grant', { p_grant_id: id, p_note: note || null }), 'revokeGrant');
+  },
+  async setSeatStatus(id, v) {
+    must(await sb.from('company_users').update({ status: v }).eq('id', id), 'setSeatStatus');
+  },
+  async setBusinessLimit(email, n) {
+    must(await sb.rpc('set_business_limit', { p_account_email: String(email).toLowerCase(), p_max: Math.max(1, Math.round(n)) }), 'setBusinessLimit');
+  },
+  async setPlanConfig(p) {
+    must(await sb.rpc('set_plan_config', {
+      p_code: p.code,
+      p_monthly: p.monthly == null ? null : Number(p.monthly),
+      p_annual: p.annual == null ? null : Number(p.annual),
+      p_max_businesses: p.maxBusinesses == null ? null : Math.max(1, Number(p.maxBusinesses)),
+      p_max_devices: p.devices == null ? null : Math.max(1, Number(p.devices)),
+      p_max_devices_total: p.devicesTotal == null ? null : Math.max(1, Number(p.devicesTotal))
+    }), 'setPlanConfig');
+  },
+  async addSeat(row) {
+    must(await sb.from('company_users').insert({
+      company_id: row.company_id, email: String(row.email).toLowerCase(), role: row.role,
+      full_name: row.full_name || null, status: 'active'
+    }), 'addSeat');
+  },
+  async addCompany(row) {
+    const email = String(row.account_email || '').trim().toLowerCase();
+    if (!email) throw new Error('إيميل الحساب مطلوب');
+    /* companies مفيهاش إيميل في قاعدة الإنتاج: الشركة بتتصل بالحساب عن طريق مقعد المالك */
+    const res = must(await sb.from('companies').insert({
+      name: row.name, max_seats: 2, max_company_devices: row.max_company_devices, is_active: true
+    }).select().single(), 'addCompany');
+    const id = res.data.id;
+    try {
+      must(await sb.from('company_users').insert({
+        company_id: id, email, role: 'owner', full_name: null, status: 'active'
+      }), 'addCompany seat');
+    } catch (e) {
+      try { await sb.from('companies').delete().eq('id', id); } catch (e2) {}
+      throw e;
+    }
+    try { await sb.from('company_metrics').insert({ company_id: id, opening_cash: 0, cash_on_hand: 0, burn_rate: 0, runway_months: null }); } catch (e) {}
+    return id;
+  },
+  async deleteCompany(id) {
+    must(await sb.from('user_devices').delete().eq('company_id', id), 'delete devices');
+    must(await sb.from('company_users').delete().eq('company_id', id), 'delete seats');
+    must(await sb.from('company_metrics').delete().eq('company_id', id), 'delete metrics');
+    must(await sb.from('companies').delete().eq('id', id), 'delete company');
+  },
+  async recordManualPayment(p) {
+    const exists = !!sub(p.account_email);
+    const res = must(await sb.rpc('record_manual_payment', {
+      p_account_email: String(p.account_email).toLowerCase(),
+      p_plan: p.plan,
+      p_cycle: p.cycle,
+      p_amount: p.amount,
+      p_method: p.method,
+      p_reference: p.reference || null,
+      p_note: p.note || null,
+      p_apply_limit: !exists,         // أول دفعة بتظبط حد الأنشطة على الباقة؛ التجديد مش بيلمسه
+      p_apply_devices: !exists || !!p.applyDevices   // وأول دفعة كمان بتظبط سقف الأجهزة
+    }), 'recordManualPayment');
+    const row = Array.isArray(res.data) ? res.data[0] : res.data;
+    return row;
+  },
+  async setPlan(p) {
+    must(await sb.rpc('set_plan', {
+      p_account_email: String(p.account_email).toLowerCase(),
+      p_plan: p.plan,
+      p_cycle: p.cycle,
+      p_apply_limit: !!p.applyLimit,
+      p_apply_devices: !!p.applyDevices
+    }), 'setPlan');
+  },
+  async cancel(p) {
+    must(await sb.rpc('cancel_subscription', {
+      p_account_email: String(p.account_email).toLowerCase(),
+      p_note: p.note || 'إلغاء بنهاية الفترة'
+    }), 'cancel');
+  },
+  async markAlertsRead() {
+    must(await sb.from('admin_notifications').update({ is_read: true }).eq('is_read', false), 'markAlertsRead');
+  },
+
+};
+
+const repo = CONFIG.mode === 'live' ? supabaseRepo : mockRepo;
+
+async function refreshData() {
+  const data = await repo.loadAll();
+  Object.keys(data).forEach(k => { if (Array.isArray(data[k])) DB[k] = data[k]; });
+}
+
+/* ============================================================
+   الإجراءات: كلها بتمر على repo (معاينة أو Supabase)
+   ============================================================ */
+const METHODS = [
+  { v: 'bank', label: 'تحويل بنكي', needsRef: true },
+  { v: 'instapay', label: 'إنستاباي', needsRef: true },
+  { v: 'wallet', label: 'محفظة موبايل', needsRef: true },
+  { v: 'cash', label: 'كاش', needsRef: false },
+  { v: 'link', label: 'لينك دفع', needsRef: true }
+];
+
+const todayInput = () => new Date().toISOString().slice(0, 10);
+const methodLabel = v => (METHODS.find(m => m.v === v) || {}).label || v || '—';
+
+function findSub(id) { return DB.subscriptions.find(s => s.id === id); }
+function upsertLimit(email, n) {
+  const e = String(email).toLowerCase();
+  const row = DB.account_limits.find(l => l.email === e);
+  const val = Math.max(1, Math.round(n));
+  if (row) row.max_businesses = val; else DB.account_limits.push({ email: e, max_businesses: val });
+  return val;
+}
+
+async function run(fn, okMsg) {
+  try {
+    await fn();
+    await refreshData();
+    renderAll();
+    if (okMsg) logChange(okMsg);
+    return true;
+  } catch (e) {
+    toast('تعذر الحفظ: ' + (e.message || e));
+    return false;
+  }
+}
+
+/* ---------- تسجيل دفعة يدوية ---------- */
+function openPay(arg) {
+  const isId = !!findSub(arg);
+  const email = isId ? findSub(arg).account_email : String(arg).toLowerCase();
+  const s = sub(email);
+  const c = companyByEmail(email);
+  let pick = { plan: s ? s.plan : 'normal', cycle: s ? s.cycle : 'monthly' };
+
+  const body = () => {
+    const price = pick.cycle === 'annual' ? PLANS[pick.plan].annual : PLANS[pick.plan].monthly;
+    const period = pick.cycle === 'annual' ? '١٢ شهر' : 'شهر';
+    return '<div class="field"><label>الحساب</label><input value="' + esc((c ? c.name + ' · ' : '') + email) + '" disabled dir="ltr"></div>' +
+      (s ? '' :
+        '<div class="field"><label>الباقة اللي هتتفعّل بعد الدفعة</label><div class="choice-row">' +
+        ['normal', 'pro'].map(k => '<button type="button" class="choice ' + (pick.plan === k ? 'on' : '') + '" data-pay="plan" data-v="' + k + '">' +
+          '<strong>' + PLANS[k].name + '</strong><span>' + (k === 'normal' ? 'نشاط واحد' : 'لحد ' + PLANS.pro.maxBusinesses + ' أنشطة') + '</span></button>').join('') +
+        '</div></div>') +
+      '<div class="field"><label>الدورة</label><div class="choice-row">' +
+        ['monthly', 'annual'].map(k => '<button type="button" class="choice ' + (pick.cycle === k ? 'on' : '') + '" data-pay="cycle" data-v="' + k + '">' +
+          '<strong>' + (k === 'monthly' ? 'شهري' : 'سنوي') + '</strong><span>' + fmtEGP(k === 'monthly' ? PLANS[pick.plan].monthly : PLANS[pick.plan].annual) + '</span></button>').join('') +
+      '</div></div>' +
+      '<div class="field-row">' +
+        '<div class="field"><label>المبلغ المستلم (ج.م)</label><input id="payAmount" type="number" min="1" step="1" value="' + price + '"></div>' +
+        '<div class="field"><label>طريقة الدفع</label><select id="payMethod">' +
+          METHODS.map(m => '<option value="' + m.v + '">' + m.label + '</option>').join('') + '</select></div>' +
+      '</div>' +
+      '<div class="field-row">' +
+        '<div class="field"><label>مرجع العملية</label><input id="payRef" placeholder="رقم التحويل أو الإيصال" dir="ltr"><span class="hint">مطلوب للتحويل والإنستاباي والمحفظة.</span></div>' +
+        '<div class="field"><label>تاريخ الاستلام</label><input id="payDate" type="date" value="' + todayInput() + '"></div>' +
+      '</div>' +
+      '<div class="field"><label>ملاحظة (اختياري)</label><input id="payNote" placeholder="مثال: أول دفعة، تحويل من حساب الشركة"></div>' +
+      '<label class="confirm-line"><input type="checkbox" id="payConfirm"> <span>أكدت إن المبلغ وصل فعلًا، والاشتراك هيتفعّل لمدة ' + period + ' من تاريخ اليوم.</span></label>' +
+      '<div class="modal-note">' + (CONFIG.mode === 'live'
+        ? 'دي تسجيلة حقيقية في قاعدة البيانات، بس مفيش بوابة دفع ولا تحصيل تلقائي. الاشتراك بيتفعّل بعد تأكيدك إن الفلوس وصلت.'
+        : 'معاينة: الدفعة بتتسجل في الشاشة بس، ومفيش أي فلوس بتتحرك.') + '</div>';
+  };
+
+  openModal(s ? 'تسجيل دفعة' : 'أول دفعة وتفعيل الاشتراك', body(),
+    '<button type="button" class="btn primary" id="payGo" disabled>تأكيد وتسجيل الدفعة</button>' +
+    '<button type="button" class="btn ghost" data-act="close-modal">إلغاء</button>');
+
+  const sync = () => {
+    const ok = Number($('payAmount').value || 0) > 0 && $('payConfirm').checked;
+    $('payGo').disabled = !ok;
+  };
+  const bind = () => {
+    document.querySelectorAll('#modalBody [data-pay]').forEach(b => b.onclick = () => {
+      pick[b.dataset.pay] = b.dataset.v;
+      const amt = $('payAmount').value, ref = $('payRef').value, note = $('payNote').value, date = $('payDate').value, chk = $('payConfirm').checked;
+      $('modalBody').innerHTML = body();
+      $('payAmount').value = amt; $('payRef').value = ref; $('payNote').value = note; $('payDate').value = date; $('payConfirm').checked = chk;
+      bind();
+    });
+    $('payAmount').oninput = sync;
+    $('payConfirm').onchange = sync;
+    $('payMethod').onchange = sync;
+    sync();
+  };
+  bind();
+
+  $('payGo').onclick = async () => {
+    const amount = Number($('payAmount').value || 0);
+    const method = $('payMethod').value;
+    const reference = ($('payRef').value || '').trim();
+    const needsRef = (METHODS.find(m => m.v === method) || {}).needsRef;
+    if (amount <= 0) { toast('اكتب المبلغ المستلم'); return; }
+    if (needsRef && !reference) { toast('اكتب مرجع العملية (' + methodLabel(method) + ')'); return; }
+    if (!$('payConfirm').checked) { toast('لازم تأكد استلام المبلغ الأول'); return; }
+    const note = ($('payNote').value || '').trim();
+    $('payGo').disabled = true;
+    $('payGo').textContent = 'جاري التسجيل...';
+    let ok = false;
+    try {
+      await repo.recordManualPayment({
+        account_email: email, plan: pick.plan, cycle: pick.cycle, amount, method,
+        reference: reference || null, note: note || null, actor: state.actor || null
+      });
+      ok = true;
+    } catch (e) {
+      toast('تعذر تسجيل الدفعة: ' + (e.message || e));
+    }
+    if (!ok) { $('payGo').disabled = false; $('payGo').textContent = 'تأكيد وتسجيل الدفعة'; return; }
+    await refreshData(); renderAll();
+    const updated = sub(email);
+    logChange('تسجيل دفعة ' + fmtEGP(amount) + ' لـ' + (c ? c.name : email));
+    openModal('تم تسجيل الدفعة',
+      '<ul class="receipt">' +
+        '<li><span>الحساب</span><b dir="ltr">' + esc(email) + '</b></li>' +
+        '<li><span>المبلغ</span><b>' + fmtEGP(amount) + '</b></li>' +
+        '<li><span>الطريقة</span><b>' + methodLabel(method) + '</b></li>' +
+        '<li><span>المرجع</span><b dir="ltr">' + esc(reference || '—') + '</b></li>' +
+        '<li><span>الباقة</span><b>' + PLANS[pick.plan].name + ' · ' + (pick.cycle === 'annual' ? 'سنوي' : 'شهري') + '</b></li>' +
+        '<li><span>الاشتراك لحد</span><b>' + fmtDate(updated ? updated.period_end : null) + '</b></li>' +
+      '</ul>' +
+      '<div class="modal-note">' + (CONFIG.mode === 'live'
+        ? 'اتسجلت في subscription_events والاشتراك بقى نشط. مفيش أي خصم تلقائي.'
+        : 'معاينة: السجل ده على الشاشة بس.') + '</div>',
+      '<button type="button" class="btn primary" data-act="close-modal">تم</button>');
+  };
+}
+
+/* ---------- إدارة الاشتراك ---------- */
+function openManage(id) {
+  const s = findSub(id); if (!s) return;
+  const c = companyByEmail(s.account_email);
+  const currentLimit = limitOf(s.account_email);
+  const comps = companiesOf(s.account_email);
+  const caps = comps.map(x => Number(x.max_company_devices || 0));
+  const devNow = caps.length ? Math.min.apply(null, caps) : 0;
+  const devTop = caps.length ? Math.max.apply(null, caps) : 0;
+  const slotsFor = k => Number(PLANS[k].devices);
+  const raisesDevices = k => comps.some(x => Number(x.max_company_devices || 0) < slotsFor(k));
+  let pick = { plan: s.plan, cycle: s.cycle, applyLimit: true, applyDevices: raisesDevices(s.plan) };
+
+  const body = () => {
+    const price = pick.cycle === 'annual' ? PLANS[pick.plan].annual : PLANS[pick.plan].monthly;
+    const nextLimit = PLANS[pick.plan].maxBusinesses;
+    const slots = slotsFor(pick.plan);
+    const lowers = nextLimit < currentLimit;
+    const raises = raisesDevices(pick.plan);
+    return '<div class="field"><label>الباقة</label><div class="choice-row">' +
+        ['normal', 'pro'].map(k => '<button type="button" class="choice ' + (pick.plan === k ? 'on' : '') + '" data-mg="plan" data-v="' + k + '">' +
+          '<strong>' + PLANS[k].name + '</strong><span>' + (k === 'normal' ? 'نشاط واحد · ' + PLANS[k].devices + ' موبايل' : 'لحد ' + PLANS[k].maxBusinesses + ' أنشطة · ' + PLANS[k].devices + ' موبايلات') + '</span></button>').join('') +
+      '</div></div>' +
+      '<div class="field"><label>الدورة</label><div class="choice-row">' +
+        ['monthly', 'annual'].map(k => '<button type="button" class="choice ' + (pick.cycle === k ? 'on' : '') + '" data-mg="cycle" data-v="' + k + '">' +
+          '<strong>' + (k === 'monthly' ? 'شهري' : 'سنوي') + '</strong><span>' + fmtEGP(k === 'monthly' ? PLANS[pick.plan].monthly : PLANS[pick.plan].annual) + '</span></button>').join('') +
+      '</div></div>' +
+      '<div class="kv"><div><dt>السعر الجديد</dt><dd class="num">' + fmtEGP(price) + '</dd></div>' +
+      '<div><dt>حد الأنشطة الحالي</dt><dd>' + currentLimit + '</dd></div>' +
+      '<div><dt>أجهزة على الاشتراك</dt><dd>' + accountDevicesOf(s.account_email) + ' من ' + (accountDeviceTotal(s.account_email) == null ? 'بدون حد' : accountDeviceTotal(s.account_email)) + '</dd></div></div>' +
+      '<label class="confirm-line"><input type="checkbox" id="mgLimit" ' + (pick.applyLimit ? 'checked' : '') + '> <span>حدّث حد الأنشطة لـ ' + nextLimit + ' مع تغيير الباقة</span></label>' +
+      (raises ? '<label class="confirm-line"><input type="checkbox" id="mgDevices" ' + (pick.applyDevices ? 'checked' : '') + '> <span>اضبط أجهزة الاشتراك على ' + PLANS[pick.plan].devicesTotal + '</span></label>' : '') +
+      (lowers ? '<div class="modal-note danger">الباقة دي أقل من حد الأنشطة الحالي (' + currentLimit + '). لو شيلت العلامة، الحد هيفضل ' + currentLimit + ' زي ما هو ومش هيتغير من غير موافقتك.</div>' : '') +
+      '<div class="modal-note">حد الموبايلات بيرتفع بس ومش بينزل، ومش بيوقف أي موبايل شغال. تغيير الباقة مش بيعمل أي تحصيل.</div>';
+  };
+
+  openModal('إدارة اشتراك · ' + (c ? c.name : s.account_email), body(),
+    '<button type="button" class="btn primary" id="mgSave">حفظ التغيير</button>' +
+    '<button type="button" class="btn ok" id="mgPay">تجديد بعد استلام دفعة</button>' +
+    '<button type="button" class="btn ghost" id="mgCancel">إلغاء بنهاية الفترة</button>' +
+    '<button type="button" class="btn ghost" data-act="close-modal">رجوع</button>');
+
+  const bind = () => {
+    document.querySelectorAll('#modalBody [data-mg]').forEach(b => b.onclick = () => {
+      pick[b.dataset.mg] = b.dataset.v;
+      if (b.dataset.mg === 'plan') {
+        // never lower an existing cap by default: the owner has to tick the box
+        pick.applyLimit = PLANS[pick.plan].maxBusinesses >= currentLimit;
+        pick.applyDevices = raisesDevices(pick.plan);
+      }
+      $('modalBody').innerHTML = body();
+      bind();
+    });
+    if ($('mgLimit')) $('mgLimit').onchange = e => { pick.applyLimit = e.target.checked; };
+    if ($('mgDevices')) $('mgDevices').onchange = e => { pick.applyDevices = e.target.checked; };
+  };
+  bind();
+
+  $('mgSave').onclick = async () => {
+    const applyLimit = $('mgLimit') ? $('mgLimit').checked : false;
+    const applyDevices = $('mgDevices') ? $('mgDevices').checked : false;
+    const done = await run(() => repo.setPlan({ account_email: s.account_email, plan: pick.plan, cycle: pick.cycle, applyLimit, applyDevices, actor: state.actor }),
+      'تغيير باقة ' + (c ? c.name : s.account_email) + ' إلى ' + PLANS[pick.plan].name);
+    if (done) { closeModal(); if (state.drawerCompany) openDrawer(state.drawerCompany); }
+  };
+  $('mgPay').onclick = () => { closeModal(); openPay(s.account_email); };
+  $('mgCancel').onclick = async () => {
+    const done = await run(() => repo.cancel({ account_email: s.account_email, note: 'إلغاء بنهاية الفترة', actor: state.actor }),
+      'إلغاء اشتراك ' + (c ? c.name : s.account_email));
+    if (done) { closeModal(); if (state.drawerCompany) openDrawer(state.drawerCompany); }
+  };
+}
+
+/* ---------- إضافة عميل ---------- */
+function openAddCustomer() {
+  let pick = { plan: 'normal', cycle: 'monthly', withSub: false };
+  const body = () => '<div class="field"><label>اسم الشركة</label><input id="ncName" placeholder="مثال: شركة النخبة للتجارة"></div>' +
+    '<div class="field"><label>إيميل صاحب النشاط</label><input id="ncEmail" type="email" dir="ltr" placeholder="owner@company.example"><span class="hint">الاشتراك وحد الأنشطة بيتسجلوا على الإيميل ده.</span></div>' +
+    '<div class="field-row"><div class="field"><label>حد الأجهزة (الباقة: ' + PLANS[pick.plan].devices + ')</label><input id="ncDev" type="number" min="1" max="50" value="' + PLANS[pick.plan].devices + '"></div>' +
+    '<div class="field"><label>اسم المدير العام</label><input id="ncSeat" placeholder="اختياري"></div></div>' +
+    '<div class="field"><label>الاشتراك</label><div class="choice-row">' +
+      '<button type="button" class="choice ' + (!pick.withSub ? 'on' : '') + '" data-nc="sub" data-v="none"><strong>بدون اشتراك</strong><span>يتفعّل لما تستلم الدفعة</span></button>' +
+      '<button type="button" class="choice ' + (pick.withSub ? 'on' : '') + '" data-nc="sub" data-v="trial"><strong>تجربة ١٤ يوم</strong><span>من غير دفع</span></button>' +
+    '</div></div>' +
+    (pick.withSub ? '<div class="field"><label>الباقة بعد التجربة</label><div class="choice-row">' +
+      ['normal', 'pro'].map(k => '<button type="button" class="choice ' + (pick.plan === k ? 'on' : '') + '" data-nc="plan" data-v="' + k + '"><strong>' + PLANS[k].name + '</strong><span>' + fmtEGP(PLANS[k].monthly) + ' / شهر</span></button>').join('') +
+      '</div></div>' : '') +
+    '<div class="modal-note">العميل الجديد بيتضاف في companies و company_users، والاشتراك (لو اخترته) في account_subscriptions. مفيش أي تفعيل تلقائي لدفع.</div>';
+
+  openModal('عميل جديد', body(), '<button type="button" class="btn primary" id="ncSave">إضافة العميل</button><button type="button" class="btn ghost" data-act="close-modal">إلغاء</button>');
+
+  const keep = () => ({
+    name: $('ncName') ? $('ncName').value : '', email: $('ncEmail') ? $('ncEmail').value : '',
+    dev: $('ncDev') ? $('ncDev').value : '2', seat: $('ncSeat') ? $('ncSeat').value : ''
+  });
+  const bind = () => {
+    document.querySelectorAll('#modalBody [data-nc]').forEach(b => b.onclick = () => {
+      const v = keep();
+      if (b.dataset.nc === 'sub') pick.withSub = b.dataset.v === 'trial';
+      else pick[b.dataset.nc] = b.dataset.v;
+      $('modalBody').innerHTML = body();
+      $('ncName').value = v.name; $('ncEmail').value = v.email; $('ncSeat').value = v.seat;
+      $('ncDev').value = (b.dataset.nc === 'plan') ? PLANS[pick.plan].devices : v.dev;
+      bind();
+    });
+  };
+  bind();
+
+  $('ncSave').onclick = async () => {
+    const name = $('ncName').value.trim();
+    const email = $('ncEmail').value.trim().toLowerCase();
+    if (!name || !email) { toast('اكتب اسم الشركة والإيميل'); return; }
+    $('ncSave').disabled = true;
+    try {
+      const companyId = await repo.addCompany({ name, account_email: email, max_company_devices: Math.max(1, Number($('ncDev').value || 2)) });
+      await repo.addSeat({ company_id: companyId, email, role: 'gm', full_name: $('ncSeat').value.trim() || null });
+      if (pick.withSub) {
+        await repo.setBusinessLimit(email, PLANS[pick.plan].maxBusinesses);
+        if (CONFIG.mode === 'preview') {
+          await repo.recordManualPayment({ account_email: email, plan: pick.plan, cycle: pick.cycle, amount: 0, method: 'trial', reference: 'trial', note: 'بداية تجربة ١٤ يوم', actor: state.actor });
+        } else {
+          // التجربة في الوضع الحقيقي محتاجة دالة start_trial لوحدها، لسه مش مبنية
+          toast('التجربة محتاجة دالة start_trial (لسه مش مبنية) · العميل اتضاف بدون اشتراك');
+        }
+      }
+      await refreshData(); renderAll();
+      closeModal();
+      logChange('إضافة عميل جديد: ' + name + (pick.withSub ? ' (تجربة)' : ' (بدون اشتراك)'));
+    } catch (e) {
+      $('ncSave').disabled = false;
+      toast('تعذر إضافة العميل: ' + (e.message || e));
+    }
+  };
+}
+
+/* ---------- إضافة مقعد ---------- */
+function openAddSeat(companyId) {
+  openModal('إضافة مقعد',
+    '<div class="field"><label>البريد الإلكتروني</label><input id="nsEmail" type="email" dir="ltr" placeholder="gm@company.example"></div>' +
+    '<div class="field-row"><div class="field"><label>الدور</label><select id="nsRole"><option value="gm">مدير عام GM</option><option value="cfo">مدير مالي CFO</option></select></div>' +
+    '<div class="field"><label>الاسم</label><input id="nsName" placeholder="اختياري"></div></div>',
+    '<button type="button" class="btn primary" id="nsSave">تفعيل المقعد</button><button type="button" class="btn ghost" data-act="close-modal">إلغاء</button>');
+  $('nsSave').onclick = async () => {
+    const email = $('nsEmail').value.trim().toLowerCase();
+    if (!email) { toast('اكتب الإيميل'); return; }
+    const done = await run(() => repo.addSeat({ company_id: companyId, email, role: $('nsRole').value, full_name: $('nsName').value.trim() || null }),
+      'إضافة مقعد ' + email);
+    if (done) { closeModal(); openDrawer(companyId); }
+  };
+}
+
+/* ---------- حذف شركة ---------- */
+function openDelete(companyId) {
+  const c = company(companyId); if (!c) return;
+  openModal('حذف الشركة',
+    '<div class="modal-note danger">ده إجراء نهائي. بيمسح الشركة ومقاعدها وأجهزتها ومؤشراتها. سجل الدخول بيفضل محفوظ للمراجعة (من غير اسم الشركة). اشتراك الحساب في account_subscriptions مش بيتمسح، فلو عايز تلغيه اعمل ده الأول.</div>' +
+    '<div class="field"><label>اكتب اسم الشركة للتأكيد: <b>' + esc(c.name) + '</b></label><input id="delName" placeholder="اسم الشركة"></div>',
+    '<button type="button" class="btn danger" id="delGo" disabled>حذف نهائي</button><button type="button" class="btn ghost" data-act="close-modal">إلغاء</button>');
+  $('delName').oninput = e => { $('delGo').disabled = e.target.value.trim() !== c.name; };
+  $('delGo').onclick = async () => {
+    $('delGo').disabled = true;
+    const done = await run(() => repo.deleteCompany(companyId), 'حذف شركة: ' + c.name);
+    if (done) { closeModal(); closeDrawer(); }
+    else $('delGo').disabled = false;
+  };
+}
+
+/* ---------- سجل التغييرات ---------- */
+function openChanges() {
+  openModal('سجل التغييرات',
+    state.changes.length
+      ? '<ul class="mini-list">' + state.changes.slice().reverse().map(c => '<li><span class="grow">' + esc(c.text) + '<span class="sub">' + c.at.toLocaleTimeString('ar-EG-u-nu-latn') + '</span></span></li>').join('') + '</ul>'
+      : '<p class="fineprint">لسه مفيش تغييرات.</p>',
+    '<button type="button" class="btn ghost" data-act="close-modal">إغلاق</button>');
+}
+
+/* ---------- الأزرار العامة ---------- */
+document.addEventListener('click', async ev => {
+  const nav = ev.target.closest('.nav-item');
+  if (nav) { go(nav.dataset.view); return; }
+
+  const seg = ev.target.closest('.seg-btn');
+  if (seg) {
+    const parent = seg.parentElement;
+    parent.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === seg));
+    if (parent.id === 'custStatusFilter') { state.custStatus = seg.dataset.f; renderCustomers(); }
+    if (parent.id === 'custPlanFilter') { state.custPlan = seg.dataset.f; renderCustomers(); }
+    if (parent.id === 'subStatusFilter') { state.subStatus = seg.dataset.f; renderSubscriptions(); }
+    if (parent.id === 'secFilter') { state.secFilter = seg.dataset.f; renderSecurity(); }
+    return;
+  }
+
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+
+  if (act === 'close-modal') { closeModal(); return; }
+  if (act === 'open') { openDrawer(id); return; }
+  if (act === 'pay') { openPay(id); return; }
+  if (act === 'open-company') { openDrawer(id); return; }
+  if (act === 'manage' || act === 'plan') { openManage(id); return; }
+  if (act === 'changes') { openChanges(); return; }
+  if (act === 'goto-sec') { go('security'); return; }
+  if (act === 'biz') {
+    const email = el.dataset.email;
+    const next = limitOf(email) + Number(el.dataset.delta);
+    if (next < 1) return;
+    const done = await run(() => repo.setBusinessLimit(email, next), 'حد أنشطة ' + email + ' أصبح ' + next);
+    if (done && state.drawerCompany) openDrawer(state.drawerCompany);
+    return;
+  }
+  if (act === 'biz-exact') {
+    const email = el.dataset.email;
+    const v = window.prompt('أقصى عدد أنشطة للحساب ' + email + ':', String(limitOf(email)));
+    if (v === null || v === '') return;
+    const next = Math.max(1, Number(v) || 1);
+    const done = await run(() => repo.setBusinessLimit(email, next), 'حد أنشطة ' + email + ' أصبح ' + next);
+    if (done && state.drawerCompany) openDrawer(state.drawerCompany);
+    return;
+  }
+  if (act === 'grant') {
+    const email = el.dataset.email, kind = el.dataset.kind;
+    const label = kind === 'businesses' ? 'نشاط' : 'جهاز';
+    const v = window.prompt('كام ' + label + ' زيادة للحساب ' + email + '؟', '1');
+    if (v === null) return;
+    const n = Math.max(1, Number(v) || 1);
+    const reason = window.prompt('سبب الزيادة (اختياري):', '');
+    if (reason === null) return;
+    const done = await run(() => repo.grantExtra(email, kind, n, reason.trim() || null),
+      'زيادة استثنائية: +' + n + ' ' + label + ' · ' + email);
+    if (done && state.drawerCompany) openDrawer(state.drawerCompany);
+    return;
+  }
+  if (act === 'revoke-grant') {
+    const done = await run(() => repo.revokeGrant(id, 'إرجاع الزيادة'), 'إرجاع زيادة استثنائية');
+    if (done && state.drawerCompany) openDrawer(state.drawerCompany);
+    return;
+  }
+  if (act === 'dev-total-set') {
+    const email = el.dataset.email;
+    const cur = accountDeviceTotal(email);
+    const v = window.prompt('أقصى عدد موبايلات على الحساب ' + email + ' كله (سيبه فاضي = بدون حد):', cur == null ? '' : String(cur));
+    if (v === null) return;
+    const next = v.trim() === '' ? null : Math.max(1, Number(v) || 1);
+    const done = await run(() => repo.setAccountDeviceTotal(email, next), 'حد موبايلات الحساب ' + email + ' أصبح ' + (next == null ? 'بدون حد' : next));
+    if (done && state.drawerCompany) openDrawer(state.drawerCompany);
+    return;
+  }
+  if (act === 'dev-total-clear') {
+    const email = el.dataset.email;
+    const done = await run(() => repo.setAccountDeviceTotal(email, null), 'شيل حد موبايلات الحساب ' + email);
+    if (done && state.drawerCompany) openDrawer(state.drawerCompany);
+    return;
+  }
+  if (act === 'devlimit') {
+    const c = company(id);
+    const next = Math.max(1, c.max_company_devices + Number(el.dataset.delta));
+    const done = await run(() => repo.setCompanyDevices(id, next), 'حد أجهزة ' + c.name + ' أصبح ' + next);
+    if (done) openDrawer(id);
+    return;
+  }
+  if (act === 'toggle-device') {
+    const d = DB.devices.find(x => x.id === id);
+    const done = await run(() => repo.setDeviceApproved(id, !d.is_approved), (d.is_approved ? 'إيقاف' : 'اعتماد') + ' جهاز ' + d.device_label);
+    if (done && state.drawerCompany) openDrawer(state.drawerCompany);
+    return;
+  }
+  if (act === 'approve-device') {
+    const d = DB.devices.find(x => x.id === id);
+    await run(() => repo.setDeviceApproved(id, true), 'اعتماد جهاز ' + d.device_label);
+    return;
+  }
+  if (act === 'bump') {
+    const c = companyByEmail(el.dataset.email);
+    if (!c) return;
+    const next = Number(c.max_company_devices || 1) + 1;
+    const dev = devicesOf(c.id).find(x => !x.is_approved);
+    await run(async () => {
+      await repo.setCompanyDevices(c.id, next);
+      if (dev) await repo.setDeviceApproved(dev.id, true);
+    }, 'زيادة حد أجهزة ' + c.name + ' إلى ' + next + (dev ? ' واعتماد الجهاز' : ''));
+    return;
+  }
+  if (act === 'toggle-seat') {
+    const s = DB.seats.find(x => x.id === id);
+    const next = s.status === 'active' ? 'suspended' : 'active';
+    const done = await run(() => repo.setSeatStatus(id, next), (next === 'active' ? 'تفعيل' : 'إيقاف') + ' مقعد ' + s.email);
+    if (done && state.drawerCompany) openDrawer(state.drawerCompany);
+    return;
+  }
+  if (act === 'toggle-company') {
+    const c = company(id);
+    const done = await run(() => repo.setCompanyActive(id, !c.is_active), (c.is_active ? 'إيقاف' : 'تفعيل') + ' شركة ' + c.name);
+    if (done) openDrawer(id);
+    return;
+  }
+  if (act === 'delete-company') { openDelete(id); return; }
+  if (act === 'add-seat') { openAddSeat(id); return; }
+  if (act === 'read-alert') {
+    const a = DB.alerts.find(x => x.id === id);
+    if (a) { a.is_read = true; renderAll(); }
+    return;
+  }
+});
+
+document.addEventListener('click', ev => {
+  const g = ev.target.closest('[data-goto]');
+  if (g) go(g.dataset.goto);
+});
+
+$('globalSearch').addEventListener('input', e => {
+  state.search = e.target.value;
+  if (state.view === 'customers') renderCustomers();
+  if (state.view === 'subscriptions') renderSubscriptions();
+  if (state.view === 'seats') renderSeats();
+  if (state.view === 'devices') renderDevices();
+  if (state.view === 'security') renderSecurity();
+});
+
+$('seatFilter').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  state.seatFilter = b.dataset.f;
+  $('seatFilter').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+  renderSeats();
+});
+
+$('devFilter').addEventListener('click', e => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  state.devFilter = b.dataset.f;
+  $('devFilter').querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+  renderDevices();
+});
+
+$('addSeatBtn').onclick = () => {
+  const first = DB.companies[0];
+  if (!first) { toast('مفيش شركات'); return; }
+  openAddSeat(first.id);
+};
+
+$('addCustomerBtn').onclick = openAddCustomer;
+$('drawerClose').onclick = closeDrawer;
+$('drawerScrim').onclick = closeDrawer;
+$('modalClose').onclick = closeModal;
+$('modalScrim').addEventListener('click', e => { if (e.target === $('modalScrim')) closeModal(); });
+$('changesBtn').onclick = openChanges;
+$('refreshBtn').onclick = async () => {
+  try { await refreshData(); renderAll(); toast('تم التحديث'); }
+  catch (e) { toast('تعذر التحديث: ' + (e.message || e)); }
+};
+
+$('markAllRead').onclick = async () => {
+  const done = await run(() => repo.markAlertsRead(), 'تعليم كل التنبيهات كمقروءة');
+  if (done) toast('اتعلمت كل التنبيهات كمقروءة');
+};
+$('exportCsv').onclick = () => {
+  const esc2 = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const header = ['Time', 'Company', 'Email', 'Status', 'Details', 'Device', 'Violation'].map(esc2).join(',');
+  const lines = DB.logs.map(l => [l.created_at, (companyByEmail(l.email) || {}).name || '', l.email, l.outcome, l.reason, l.device_label, isViolation(l.outcome) ? 'YES' : 'NO'].map(esc2).join(','));
+  const blob = new Blob(['\uFEFF' + [header].concat(lines).join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tadaffuq-security.csv';
+  a.click();
+  logChange('تصدير CSV');
+};
+
+$('priceForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const num = (id, dflt) => { const el = $(id); const v = el ? Number(el.value) : NaN; return isNaN(v) ? dflt : v; };
+  const cfg = [
+    { code: 'normal', monthly: num('pNormalM', PLANS.normal.monthly), annual: num('pNormalY', PLANS.normal.annual), devicesTotal: Math.max(1, num('pNormalTotal', PLANS.normal.devicesTotal)) },
+    { code: 'pro', monthly: num('pProM', PLANS.pro.monthly), annual: num('pProY', PLANS.pro.annual), maxBusinesses: Math.max(1, num('pProBiz', PLANS.pro.maxBusinesses)), devicesTotal: Math.max(1, num('pProTotal', PLANS.pro.devicesTotal)) }
+  ];
+  const ok = await run(async () => { for (const c of cfg) await repo.setPlanConfig(c); }, 'تحديث الباقات');
+  if (!ok) return;
+  toast('اتحفظت الباقات. مفيش اشتراك شغال اتغير سعره.');
+  renderAll();
+});
+
+$('payForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const val = id => ($(id) ? String($(id).value || '').trim() : '');
+  const p = {
+    instapay_address: val('piInstapay') || null,
+    wallet_number: val('piWallet') || null,
+    proof_channel: val('piChannel') || null,
+    proof_target: val('piTarget') || null,
+    note: val('piNote') || null
+  };
+  if (!p.instapay_address && !p.wallet_number) { toast('اكتب عنوان انستا باي أو رقم المحفظة'); return; }
+  const ok = await run(() => repo.setPaymentSettings(p), 'تحديث بيانات التحصيل');
+  if (ok) toast('اللي كتبته هو اللي هيظهر للعميل في «اشتراكي».');
+});
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeDrawer(); } });
+
+/* ---------- الدخول والتشغيل ---------- */
+async function isPlatformOwner(user) {
   if (!user) return false;
   const email = String(user.email || '').trim().toLowerCase();
   const metaRole = (user.app_metadata && user.app_metadata.role) || (user.user_metadata && user.user_metadata.role) || '';
   if (metaRole === 'super_admin' || metaRole === 'platform_owner') return true;
   try {
-    const {data, error} = await sb.from('platform_admins').select('id').eq('email', email).limit(1);
-    if (!error && data && data.length) return true;
+    const res = await sb.from('platform_admins').select('id').eq('email', email).limit(1);
+    if (!res.error && res.data && res.data.length) return true;
   } catch (e) {}
   return false;
 }
 
-async function saSignIn(ev){
-  if (ev) ev.preventDefault();
-  const msg = $('saAuthMsg');
-  const btn = $('saLoginBtn');
-  msg.className = 'text-xs font-bold text-slate-300';
-  msg.textContent = 'جاري التحقق...';
-  btn.disabled = true;
-
-  const email = $('saEmail').value.trim().toLowerCase();
-  const password = $('saPass').value;
-  const {data, error} = await sb.auth.signInWithPassword({email, password});
-  btn.disabled = false;
-
-  if (error) {
-    msg.className = 'text-xs font-bold text-rose-400';
-    msg.textContent = error.message || 'بيانات الدخول غير صحيحة';
-    return;
-  }
-
-  const allowed = await isPlatformOwner(data.user);
-  if (!allowed) {
-    await sb.auth.signOut();
-    msg.className = 'text-xs font-bold text-rose-400';
-    msg.textContent = 'هذا الحساب غير مصرح له بدخول لوحة صاحب المنصة.';
-    return;
-  }
-  msg.textContent = '';
-  bootSa();
+function showLogin(message) {
+  document.querySelector('.app').style.display = 'none';
+  openModal('الدخول كصاحب المنصة',
+    '<div class="field"><label>البريد الإلكتروني</label><input id="lgEmail" type="email" dir="ltr" autocomplete="username"></div>' +
+    '<div class="field"><label>كلمة المرور</label><input id="lgPass" type="password" dir="ltr"></div>' +
+    (message ? '<div class="modal-note danger">' + esc(message) + '</div>' : '') +
+    '<div class="modal-note">اللوحة بتتحقق من platform_admins، زي اللوحة الحالية بالظبط.</div>',
+    '<button type="button" class="btn primary" id="lgGo">دخول</button>');
+  $('lgGo').onclick = async () => {
+    $('lgGo').disabled = true;
+    const res = await sb.auth.signInWithPassword({ email: $('lgEmail').value.trim().toLowerCase(), password: $('lgPass').value });
+    if (res.error) { $('lgGo').disabled = false; toast('بيانات الدخول غير صحيحة'); return; }
+    if (!(await isPlatformOwner(res.data.user))) { await sb.auth.signOut(); $('lgGo').disabled = false; toast('الحساب ده مش صاحب منصة'); return; }
+    state.actor = res.data.user.email;
+    document.querySelector('.app').style.display = '';
+    closeModal();
+    await start();
+  };
 }
 
-async function saSignOut(){
-  await sb.auth.signOut();
-  setSaView('auth');
+/* ---------- المقاعد ---------- */
+function renderSeats() {
+  const term = state.search.trim().toLowerCase();
+  let rows = DB.seats.slice();
+  if (state.seatFilter !== 'all') rows = rows.filter(x => (x.status || 'active') === state.seatFilter);
+  if (term) rows = rows.filter(x => ((x.email || '') + ' ' + (x.full_name || '') + ' ' + ((company(x.company_id) || {}).name || '')).toLowerCase().includes(term));
+
+  $('seatKpiGrid').innerHTML = [
+    kpi('إجمالي المقاعد', DB.seats.length, '', 'GM و CFO'),
+    kpi('مفعلة', DB.seats.filter(x => (x.status || 'active') === 'active').length, '', '', 'up'),
+    kpi('موقوفة', DB.seats.filter(x => x.status === 'suspended').length, '', 'محتاجة مراجعة', 'down'),
+    kpi('شركات', DB.companies.length, '', 'كل نشاط له مقاعده')
+  ].join('');
+
+  $('seatsBody').innerHTML = rows.map(x => {
+    const c = company(x.company_id) || {};
+    return '<tr>' +
+      '<td data-label="المقعد"><span class="cell-strong">' + esc(x.email) + '</span>' + (x.full_name ? '<span class="cell-sub">' + esc(x.full_name) + '</span>' : '') + '</td>' +
+      '<td data-label="الشركة">' + esc(c.name || '·') + '</td>' +
+      '<td data-label="الدور">' + (x.role === 'gm' ? 'مدير عام GM' : 'مدير مالي CFO') + '</td>' +
+      '<td data-label="الحالة"><span class="badge ' + ((x.status || 'active') === 'active' ? 'active' : 'suspended') + '">' + ((x.status || 'active') === 'active' ? 'مفعل' : 'موقوف') + '</span></td>' +
+      '<td data-label="حد الأنشطة">' + limitOf(c.account_email) + '</td>' +
+      '<td data-label="تحكم"><div class="row-actions">' +
+        '<button type="button" class="btn sm ghost" data-act="toggle-seat" data-id="' + x.id + '">' + ((x.status || 'active') === 'active' ? 'إيقاف' : 'تفعيل') + '</button>' +
+        '<button type="button" class="btn sm ghost" data-act="open-company" data-id="' + c.id + '">ملف الشركة</button>' +
+      '</div></td></tr>';
+  }).join('');
+  $('seatsEmpty').classList.toggle('hidden', rows.length > 0);
 }
 
-async function bootSa(){
-  const {data:{session}} = await sb.auth.getSession();
-  if (!session || !session.user) {
-    setSaView('auth');
-    return;
-  }
-  const allowed = await isPlatformOwner(session.user);
-  if (!allowed) {
-    await sb.auth.signOut();
-    setSaView('auth');
-    $('saAuthMsg').className = 'text-xs font-bold text-rose-400';
-    $('saAuthMsg').textContent = 'هذا الحساب غير مصرح له بدخول لوحة صاحب المنصة.';
-    return;
-  }
-  $('saUserInfo').textContent = 'صاحب المنصة: ' + session.user.email;
-  setSaView('app');
-  await refreshAllSa();
+/* ---------- الأجهزة ---------- */
+function renderDevices() {
+  const term = state.search.trim().toLowerCase();
+  let rows = DB.devices.slice();
+  if (state.devFilter === 'approved') rows = rows.filter(d => d.is_approved);
+  if (state.devFilter === 'suspended') rows = rows.filter(d => !d.is_approved);
+  if (term) rows = rows.filter(d => ((d.device_label || '') + ' ' + (d.device_id || '') + ' ' + ((company(d.company_id) || {}).name || '') + ' ' + ((company(d.company_id) || {}).account_email || '')).toLowerCase().includes(term));
+
+  $('devKpiGrid').innerHTML = [
+    kpi('إجمالي الأجهزة', DB.devices.length, '', 'مسجلة على المنصة'),
+    kpi('معتمدة', DB.devices.filter(d => d.is_approved).length, '', '', 'up'),
+    kpi('موقوفة', DB.devices.filter(d => !d.is_approved).length, '', 'مش بتدخل', 'down'),
+    kpi('حسابات على الحد', DB.companies.filter(c => approvedDevices(c.id) >= Number(c.max_company_devices || 0)).length, 'شركة', 'محتاجة زيادة لو عايزين جهاز')
+  ].join('');
+
+  $('devicesBody').innerHTML = rows.map(d => {
+    const c = company(d.company_id) || {};
+    return '<tr>' +
+      '<td data-label="الجهاز"><span class="cell-strong">' + esc(d.device_label) + '</span><span class="cell-sub mono">' + esc(d.device_id) + '</span></td>' +
+      '<td data-label="الشركة">' + esc(c.name || '·') + '</td>' +
+      '<td data-label="الحساب"><span class="mono">' + esc(c.account_email || '·') + '</span></td>' +
+      '<td data-label="آخر ظهور">' + fmtShort(d.last_seen_at) + '</td>' +
+      '<td data-label="الحالة"><span class="badge ' + (d.is_approved ? 'active' : 'violation') + '">' + (d.is_approved ? 'معتمد' : 'موقوف') + '</span></td>' +
+      '<td data-label="تحكم"><div class="row-actions">' +
+        '<button type="button" class="btn sm ghost" data-act="toggle-device" data-id="' + d.id + '">' + (d.is_approved ? 'إيقاف' : 'اعتماد') + '</button>' +
+        '<button type="button" class="btn sm ghost" data-act="open-company" data-id="' + c.id + '">ملف الشركة</button>' +
+      '</div></td></tr>';
+  }).join('');
+  $('devicesEmpty').classList.toggle('hidden', rows.length > 0);
 }
 
-async function refreshAllSa(){
-  showSaBanner('جاري تحميل بيانات الشيت من Supabase...', 'info');
+function renderAll() {
+  $('navCustCount').textContent = DB.companies.length;
+  $('navDevCount').textContent = DB.devices.filter(d => !d.is_approved).length;
+  $('navSubCount').textContent = DB.subscriptions.filter(s => s.status === 'past_due' || s.status === 'trialing').length;
+  $('navAlertCount').textContent = DB.alerts.filter(a => !a.is_read).length;
+  renderOverview();
+  renderCustomers();
+  renderSeats();
+  renderDevices();
+  renderSubscriptions();
+  renderPlans();
+  renderSecurity();
+}
+
+function applyMode() {
+  const bar = $('previewBar');
+  if (CONFIG.mode === 'live') {
+    if (bar) bar.remove();
+    const chip = document.createElement('span');
+    chip.className = 'mode-chip';
+    chip.textContent = 'متصل بقاعدة البيانات';
+    document.querySelector('.topbar-title').appendChild(chip);
+  }
+}
+
+function resetDB() {
+  ['companies', 'seats', 'devices', 'alerts', 'logs', 'account_limits', 'subscriptions', 'events'].forEach(k => { DB[k] = []; });
+}
+
+async function start() {
   try {
-    const [cRes, uRes, dRes, aRes, lRes, limRes] = await Promise.all([
-      sb.from('companies').select('*').order('created_at', {ascending: false}),
-      sb.from('company_users').select('*').order('created_at', {ascending: false}),
-      sb.from('user_devices').select('*').order('last_seen_at', {ascending: false}),
-      sb.from('admin_notifications').select('*').order('created_at', {ascending: false}).limit(150),
-      sb.from('access_logs').select('*').order('created_at', {ascending: false}).limit(200),
-      sb.from('account_limits').select('*')
-    ]);
-
-    saCompanies = cRes.data || [];
-    saSeats = uRes.data || [];
-    saDevices = dRes.data || [];
-    saAlerts = aRes.data || [];
-    saLogs = lRes.data || [];
-    saLimits = limRes && !limRes.error ? (limRes.data || []) : [];
-
-    renderCompanySelect();
-    renderAllSheets();
-    showSaBanner('تم التحديث — جاهز للمتابعة كشيت.', 'ok');
+    await refreshData();
   } catch (e) {
-    showSaBanner('خطأ في التحميل: ' + (e.message || e), 'err');
+    openModal('تعذر تحميل البيانات',
+      '<div class="modal-note danger">' + esc(e.message || String(e)) + '</div>' +
+      '<p class="fineprint">مفيش أي بيانات تجريبية بتظهر في وضع الاتصال. راجع صلاحيات الجداول (RLS) ووجود جداول الاشتراكات، وبعدها اضغط تحديث.</p>',
+      '<button type="button" class="btn primary" id="retryLoad">إعادة المحاولة</button>');
+    if ($('retryLoad')) $('retryLoad').onclick = async () => { closeModal(); await start(); };
   }
+  renderAll();
+  const h = String(location.hash || '').replace('#', '');
+  const [view, id] = h.split('/');
+  go(VIEW_META[view] ? view : 'overview');
+  if (id) openDrawer(id);
 }
 
-function companyNameById(id){
-  const c = saCompanies.find(x => x.id === id);
-  return c ? c.name : (id || '-');
-}
-
-function companyByEmail(email){
-  const em = String(email || '').trim().toLowerCase();
-  const seat = saSeats.find(s => String(s.email || '').trim().toLowerCase() === em);
-  return seat ? companyNameById(seat.company_id) : '-';
-}
-
-function isViolationOutcome(outcome){
-  const o = String(outcome || '').toLowerCase();
-  return o.startsWith('blocked') || o.includes('limit') || o.includes('exceed') || o.includes('lock') || o.includes('invalid') || o.includes('denied') || o.includes('unapproved');
-}
-
-function detectDeviceKind(d){
-  const raw = String((d.device_type || '') + ' ' + (d.device_label || '') + ' ' + (d.user_agent || '') + ' ' + (d.device_id || '')).toLowerCase();
-  if (raw.includes('mobile') || raw.includes('android') || raw.includes('iphone') || raw.includes('ios') || raw.includes('موبايل') || raw.includes('تليفون')) {
-    return 'موبايل';
+(async function boot() {
+  applyMode();
+  if (CONFIG.mode === 'live') {
+    resetDB();
+    const ses = await sb.auth.getSession();
+    const session = ses && ses.data ? ses.data.session : null;
+    if (!session || !session.user) { showLogin(); return; }
+    if (!(await isPlatformOwner(session.user))) { await sb.auth.signOut(); showLogin('الحساب ده مش صاحب منصة.'); return; }
+    state.actor = session.user.email;
   }
-  if (raw.includes('tablet') || raw.includes('ipad') || raw.includes('تابلت')) {
-    return 'تابلت';
-  }
-  return 'كمبيوتر / لابتوب';
-}
+  await start();
+})();
 
-function getUnifiedActivityRows(){
-  const q = String($('searchBox').value || '').trim().toLowerCase();
-  const mode = $('filterOutcome').value;
-
-  const logRows = saLogs.map(l => ({
-    ts: l.created_at || '',
-    company: companyByEmail(l.email),
-    email: l.email || '-',
-    status: l.outcome || 'unknown',
-    details: l.reason || l.device_label || '-',
-    device: l.device_id || l.device_label || '-',
-    violation: isViolationOutcome(l.outcome),
-    source: 'log'
-  }));
-
-  const alertRows = saAlerts.map(a => ({
-    ts: a.created_at || '',
-    company: companyByEmail(a.email),
-    email: a.email || '-',
-    status: a.alert_type || 'security_alert',
-    details: (a.title ? a.title + ' — ' : '') + (a.details || ''),
-    device: a.device_id || '-',
-    violation: true,
-    alertId: a.id,
-    isRead: !!a.is_read,
-    source: 'alert'
-  }));
-
-  let merged = [...alertRows, ...logRows].sort((a, b) => new Date(b.ts) - new Date(a.ts));
-
-  if (mode === 'violations') merged = merged.filter(r => r.violation);
-  if (mode === 'allowed') merged = merged.filter(r => !r.violation);
-
-  if (q) {
-    merged = merged.filter(r =>
-      String(r.company).toLowerCase().includes(q) ||
-      String(r.email).toLowerCase().includes(q) ||
-      String(r.status).toLowerCase().includes(q) ||
-      String(r.details).toLowerCase().includes(q) ||
-      String(r.device).toLowerCase().includes(q)
-    );
-  }
-  return merged;
-}
-
-function renderAllSheets(){
-  const activity = getUnifiedActivityRows();
-  const totalAttempts = saLogs.length + saAlerts.length;
-  const blockedCount = activity.filter(r => r.violation).length;
-  const allowedCount = Math.max(0, totalAttempts - blockedCount);
-  const unreadAlerts = saAlerts.filter(a => !a.is_read).length;
-  const approvedDev = saDevices.filter(d => d.is_approved).length;
-
-  $('kTotalAttempts').textContent = totalAttempts;
-  $('kAllowed').textContent = allowedCount;
-  $('kBlocked').textContent = blockedCount;
-  $('kUnreadAlerts').textContent = unreadAlerts;
-  $('kCompanies').textContent = saCompanies.length;
-  $('kSeatsDevices').textContent = saSeats.length + ' / ' + approvedDev;
-
-  renderActivitySheet(activity);
-  renderCompaniesSheet();
-  renderSeatsSheet();
-  renderDevicesSheet();
-}
-
-function renderActivitySheet(rows){
-  const list = rows || getUnifiedActivityRows();
-  const tb = $('sheetActivityBody');
-  tb.textContent = '';
-
-  if (!list.length) {
-    tb.innerHTML = '<tr><td colspan="8" class="text-center text-slate-500 py-6">لا توجد سجلات مطابقة.</td></tr>';
-    return;
-  }
-
-  list.forEach((r, idx) => {
-    const tr = document.createElement('tr');
-    if (r.violation) tr.classList.add('violation-row');
-
-    const badgeCls = r.violation
-      ? 'bg-rose-100 text-rose-800 border border-rose-300'
-      : 'bg-emerald-100 text-emerald-800 border border-emerald-300';
-
-    tr.innerHTML =
-      '<td class="font-bold text-slate-500">' + (idx + 1) + '</td>' +
-      '<td class="whitespace-nowrap text-slate-600">' + (r.ts ? new Date(r.ts).toLocaleString('ar-EG') : '-') + '</td>' +
-      '<td class="font-bold text-slate-900">' + r.company + '</td>' +
-      '<td class="font-mono text-xs" dir="ltr">' + r.email + '</td>' +
-      '<td><span class="px-2 py-0.5 rounded text-[11px] font-extrabold ' + badgeCls + '">' + r.status + '</span></td>' +
-      '<td class="text-slate-800 font-semibold">' + r.details + '</td>' +
-      '<td class="font-mono text-[11px] text-slate-600" dir="ltr">' + String(r.device).slice(0, 24) + '</td>';
-
-    const actTd = document.createElement('td');
-    actTd.className = 'flex items-center gap-1 flex-wrap';
-
-    const matchedCompany = saCompanies.find(c => c.name === r.company);
-    const matchedDevice = saDevices.find(d =>
-      (r.device && r.device !== '-' && (d.device_id === r.device || d.device_label === r.device)) ||
-      (matchedCompany && d.company_id === matchedCompany.id && !d.is_approved)
-    );
-
-    if (r.violation && matchedCompany) {
-      const quickAllowBtn = document.createElement('button');
-      quickAllowBtn.type = 'button';
-      quickAllowBtn.className = 'bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-0.5 rounded text-[11px] font-extrabold';
-      quickAllowBtn.textContent = 'زوّد +1 واعتمد';
-      quickAllowBtn.onclick = async () => {
-        const nextLim = Number(matchedCompany.max_company_devices || 2) + 1;
-        showSaBanner('جاري زيادة حد الأجهزة لـ ' + matchedCompany.name + ' إلى ' + nextLim + '...', 'info');
-        await sb.from('companies').update({max_company_devices: nextLim}).eq('id', matchedCompany.id);
-        if (matchedDevice) {
-          await sb.from('user_devices').update({is_approved: true}).eq('id', matchedDevice.id);
-        }
-        if (r.source === 'alert' && r.alertId) {
-          await sb.from('admin_notifications').update({is_read: true}).eq('id', r.alertId);
-        }
-        await refreshAllSa();
-        showSaBanner('تم زيادة الحد إلى ' + nextLim + ' واعتماد الجهاز في ثانية.', 'ok');
-      };
-      actTd.appendChild(quickAllowBtn);
-    }
-
-    if (r.source === 'alert' && !r.isRead) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-2 py-0.5 rounded text-[11px] font-bold';
-      btn.textContent = 'مقروء';
-      btn.onclick = async () => {
-        await sb.from('admin_notifications').update({is_read: true}).eq('id', r.alertId);
-        await refreshAllSa();
-      };
-      actTd.appendChild(btn);
-    } else if (!actTd.children.length) {
-      actTd.textContent = '-';
-      actTd.className = 'text-slate-400';
-    }
-    tr.appendChild(actTd);
-    tb.appendChild(tr);
-  });
-}
-
-async function deleteCompanySa(c){
-  const firstOk = confirm('⚠️ تحذير: هل أنت متأكد من حذف شركة "' + c.name + '" نهائياً؟\nسيتم مسح جميع المقاعد والأجهزة والمؤشرات المرتبطة بها بدون إمكانية الاسترجاع.');
-  if (!firstOk) return;
-
-  const typed = prompt('لتأكيد الحذف النهائي، اكتب اسم الشركة بالضبط:\n' + c.name);
-  if (typed === null || typed.trim() !== String(c.name || '').trim()) {
-    showSaBanner('تم إلغاء الحذف لأن اسم الشركة غير مطابق.', 'info');
-    return;
-  }
-
-  showSaBanner('جاري حذف شركة "' + c.name + '" وبياناتها نهائياً...', 'info');
-  try {
-    const {error: devErr} = await sb.from('user_devices').delete().eq('company_id', c.id);
-    if (devErr) throw devErr;
-
-    const {error: usrErr} = await sb.from('company_users').delete().eq('company_id', c.id);
-    if (usrErr) throw usrErr;
-
-    const {error: metErr} = await sb.from('company_metrics').delete().eq('company_id', c.id);
-    if (metErr) throw metErr;
-
-    const {error: compErr} = await sb.from('companies').delete().eq('id', c.id);
-    if (compErr) throw compErr;
-
-    await refreshAllSa();
-    showSaBanner('تم حذف شركة "' + c.name + '" نهائياً بنجاح.', 'ok');
-  } catch (err) {
-    showSaBanner('تعذر حذف الشركة: ' + (err.message || err), 'err');
-  }
-}
-
-function renderCompaniesSheet(){
-  const q = String($('searchBox').value || '').trim().toLowerCase();
-  const tb = $('sheetCompaniesBody');
-  tb.textContent = '';
-
-  const filtered = saCompanies.filter(c => !q || String(c.name).toLowerCase().includes(q));
-  filtered.forEach((c, i) => {
-    const active = c.is_active !== false;
-    const maxDev = Number(c.max_company_devices || 2);
-    const devApproved = saDevices.filter(d => d.company_id === c.id && d.is_approved).length;
-    const seats = saSeats.filter(s => s.company_id === c.id && s.status === 'active');
-    const seatSummary = seats.map(s => s.role.toUpperCase() + ': ' + s.email).join(' | ') || 'لا يوجد مقاعد مفعلة';
-
-    const overLimit = devApproved > maxDev;
-    const tr = document.createElement('tr');
-    if (overLimit || !active) tr.classList.add('violation-row');
-
-    tr.innerHTML =
-      '<td class="font-bold text-slate-500">' + (i + 1) + '</td>' +
-      '<td class="font-extrabold text-slate-900">' + c.name + '</td>' +
-      '<td><span class="px-2 py-0.5 rounded text-[11px] font-extrabold ' + (active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800') + '">' + (active ? 'نشطة' : 'موقوفة') + '</span></td>' +
-      '<td class="font-extrabold">' + maxDev + '</td>' +
-      '<td class="font-extrabold ' + (overLimit ? 'text-rose-700' : 'text-slate-900') + '">' + devApproved + ' / ' + maxDev + '</td>' +
-      '<td class="text-xs font-semibold text-slate-700">' + seatSummary + '</td>';
-
-    const td = document.createElement('td');
-    td.className = 'flex items-center gap-1.5 flex-wrap';
-
-    const b1 = document.createElement('button');
-    b1.type = 'button';
-    b1.className = 'px-2.5 py-1 rounded text-[11px] font-bold border ' + (active ? 'bg-rose-50 text-rose-700 border-rose-300' : 'bg-emerald-50 text-emerald-700 border-emerald-300');
-    b1.textContent = active ? 'إيقاف' : 'تفعيل';
-    b1.onclick = async () => {
-      await sb.from('companies').update({is_active: !active}).eq('id', c.id);
-      await refreshAllSa();
-    };
-
-    async function setDeviceLimitInstant(nextLimit){
-      const cleanLimit = Math.max(1, Math.min(50, Number(nextLimit)));
-      if (!isFinite(cleanLimit)) return;
-      showSaBanner('جاري تحديث حد الأجهزة لشركة ' + c.name + ' إلى ' + cleanLimit + '...', 'info');
-      const {error} = await sb.from('companies').update({max_company_devices: cleanLimit}).eq('id', c.id);
-      if (error) {
-        showSaBanner('تعذر تحديث حد الأجهزة: ' + error.message, 'err');
-        return;
-      }
-      await refreshAllSa();
-      showSaBanner('تم في ثانية تحديث حد الأجهزة لشركة ' + c.name + ' إلى ' + cleanLimit + ' أجهزة.', 'ok');
-    }
-
-    const plus1Btn = document.createElement('button');
-    plus1Btn.type = 'button';
-    plus1Btn.className = 'px-2 py-1 rounded text-[11px] font-extrabold bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300';
-    plus1Btn.textContent = '+1 جهاز';
-    plus1Btn.onclick = () => setDeviceLimitInstant(maxDev + 1);
-
-    const plus2Btn = document.createElement('button');
-    plus2Btn.type = 'button';
-    plus2Btn.className = 'px-2 py-1 rounded text-[11px] font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300';
-    plus2Btn.textContent = '+2 جهاز';
-    plus2Btn.onclick = () => setDeviceLimitInstant(maxDev + 2);
-
-    const b2 = document.createElement('button');
-    b2.type = 'button';
-    b2.className = 'px-2 py-1 rounded text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300';
-    b2.textContent = 'رقم محدد';
-    b2.onclick = async () => {
-      const nextVal = prompt('حد الأجهزة لشركة ' + c.name + ':', String(maxDev));
-      if (!nextVal) return;
-      await setDeviceLimitInstant(nextVal);
-    };
-
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'px-2.5 py-1 rounded text-[11px] font-extrabold bg-red-700 hover:bg-red-800 text-white border border-red-900';
-    delBtn.textContent = 'حذف';
-    delBtn.onclick = () => deleteCompanySa(c);
-
-    td.append(b1, plus1Btn, plus2Btn, b2, delBtn);
-    tr.appendChild(td);
-    tb.appendChild(tr);
-  });
-}
-
-/* ===== حد الأنشطة (الشركات) لكل حساب: الافتراضي 1، وأي رقم أكبر = خطة Pro ===== */
-function maxBusinessesFor(email){
-  const em = String(email || '').trim().toLowerCase();
-  const row = saLimits.find(l => String(l.email || '').trim().toLowerCase() === em);
-  const n = row ? Number(row.max_businesses) : 1;
-  return isFinite(n) && n >= 1 ? Math.round(n) : 1;
-}
-
-async function setBusinessLimit(email, nextValue){
-  const clean = String(email || '').trim().toLowerCase();
-  if (!clean) return;
-  const lim = Math.max(1, Math.round(Number(nextValue) || 1));
-  const {error} = await sb.from('account_limits').upsert({email: clean, max_businesses: lim, updated_at: new Date().toISOString()}, {onConflict: 'email'});
-  if (error) { showSaBanner('خطأ في تحديث حد الأنشطة: ' + error.message, 'err'); return; }
-  await refreshAllSa();
-  showSaBanner('تم تحديث حد الأنشطة للحساب ' + clean + ' إلى ' + lim + (lim === 1 ? ' نشاط (الخطة العادية)' : ' أنشطة'), 'ok');
-}
-
-function renderSeatsSheet(){
-  const q = String($('searchBox').value || '').trim().toLowerCase();
-  const tb = $('sheetSeatsBody');
-  tb.textContent = '';
-  const filtered = saSeats.filter(s => !q || String(s.email).toLowerCase().includes(q) || companyNameById(s.company_id).toLowerCase().includes(q));
-
-  filtered.forEach(s => {
-    const active = s.status === 'active';
-    const tr = document.createElement('tr');
-    tr.innerHTML =
-      '<td class="font-mono text-xs" dir="ltr">' + s.email + '</td>' +
-      '<td class="font-bold">' + companyNameById(s.company_id) + '</td>' +
-      '<td class="font-extrabold text-indigo-800">' + s.role.toUpperCase() + '</td>' +
-      '<td><span class="px-2 py-0.5 rounded text-[11px] font-bold ' + (active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800') + '">' + (active ? 'مفعل' : 'موقوف') + '</span></td>';
-
-    const bizLimit = maxBusinessesFor(s.email);
-    const tdBiz = document.createElement('td');
-    const bizLab = document.createElement('span');
-    bizLab.className = 'font-extrabold text-indigo-800 ml-1';
-    bizLab.textContent = bizLimit === 1 ? 'نشاط واحد' : (bizLimit + ' أنشطة');
-    const bizPlus = document.createElement('button');
-    bizPlus.type = 'button';
-    bizPlus.className = 'px-1.5 py-0.5 rounded text-[11px] font-extrabold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 ml-1';
-    bizPlus.textContent = '+1';
-    bizPlus.onclick = () => setBusinessLimit(s.email, bizLimit + 1);
-    const bizMinus = document.createElement('button');
-    bizMinus.type = 'button';
-    bizMinus.className = 'px-1.5 py-0.5 rounded text-[11px] font-extrabold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-300 ml-1';
-    bizMinus.textContent = '-1';
-    bizMinus.onclick = () => setBusinessLimit(s.email, bizLimit - 1);
-    const bizExact = document.createElement('button');
-    bizExact.type = 'button';
-    bizExact.className = 'px-1.5 py-0.5 rounded text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 ml-1';
-    bizExact.textContent = 'رقم محدد';
-    bizExact.onclick = async () => {
-      const v = prompt('أقصى عدد أنشطة للحساب ' + s.email + ':', String(bizLimit));
-      if (v === null || v === '') return;
-      await setBusinessLimit(s.email, v);
-    };
-    tdBiz.append(bizLab, bizPlus, bizMinus, bizExact);
-    tr.appendChild(tdBiz);
-
-    const td = document.createElement('td');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'px-2 py-0.5 rounded text-[11px] font-bold border ' + (active ? 'bg-rose-50 text-rose-700 border-rose-300' : 'bg-emerald-50 text-emerald-700 border-emerald-300');
-    b.textContent = active ? 'إيقاف' : 'تفعيل';
-    b.onclick = async () => {
-      await sb.from('company_users').update({status: active ? 'suspended' : 'active'}).eq('id', s.id);
-      await refreshAllSa();
-    };
-    td.appendChild(b);
-    tr.appendChild(td);
-    tb.appendChild(tr);
-  });
-}
-
-function renderDevicesSheet(){
-  const q = String($('searchBox').value || '').trim().toLowerCase();
-  const tb = $('sheetDevicesBody');
-  tb.textContent = '';
-  const filtered = saDevices.filter(d => !q || String(d.device_label || d.device_id).toLowerCase().includes(q) || companyNameById(d.company_id).toLowerCase().includes(q));
-
-  filtered.forEach(d => {
-    const ok = !!d.is_approved;
-    const kind = detectDeviceKind(d);
-    const tr = document.createElement('tr');
-    tr.innerHTML =
-      '<td class="text-xs font-semibold">' + (d.device_label || d.device_id) + ' <span class="mr-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-bold">' + kind + '</span></td>' +
-      '<td class="font-bold">' + companyNameById(d.company_id) + '</td>' +
-      '<td class="text-[11px] text-slate-500">' + (d.last_seen_at ? new Date(d.last_seen_at).toLocaleString('ar-EG') : '-') + '</td>' +
-      '<td><span class="px-2 py-0.5 rounded text-[11px] font-bold ' + (ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800') + '">' + (ok ? 'معتمد' : 'موقوف') + '</span></td>';
-
-    const td = document.createElement('td');
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'px-2 py-0.5 rounded text-[11px] font-bold border ' + (ok ? 'bg-rose-50 text-rose-700 border-rose-300' : 'bg-emerald-50 text-emerald-700 border-emerald-300');
-    b.textContent = ok ? 'إيقاف' : 'اعتماد';
-    b.onclick = async () => {
-      await sb.from('user_devices').update({is_approved: !ok}).eq('id', d.id);
-      await refreshAllSa();
-    };
-    td.appendChild(b);
-    tr.appendChild(td);
-    tb.appendChild(tr);
-  });
-}
-
-function renderCompanySelect(){
-  const sel = $('seatCompanyId');
-  sel.textContent = '';
-  saCompanies.forEach(c => {
-    const opt = document.createElement('option');
-    opt.value = c.id;
-    opt.textContent = c.name + (c.is_active === false ? ' (موقوفة)' : '');
-    sel.appendChild(opt);
-  });
-}
-
-async function markAllAlertsRead(){
-  await sb.from('admin_notifications').update({is_read: true}).eq('is_read', false);
-  await refreshAllSa();
-}
-
-async function addCompanySa(ev){
-  ev.preventDefault();
-  const name = $('newCompName').value.trim();
-  const maxDev = Math.max(1, Number($('newCompMaxDev').value || 2));
-  if (!name) return;
-
-  const {data, error} = await sb.from('companies').insert({
-    name,
-    max_seats: 2,
-    max_company_devices: maxDev,
-    is_active: true
-  }).select().single();
-
-  if (error) {
-    showSaBanner('خطأ في إضافة الشركة: ' + error.message, 'err');
-    return;
-  }
-
-  try {
-    await sb.from('company_metrics').insert({
-      company_id: data.id,
-      opening_cash: 0,
-      cash_on_hand: 0,
-      burn_rate: 0,
-      runway_months: null
-    });
-  } catch (e) {}
-
-  $('newCompName').value = '';
-  $('newCompMaxDev').value = '2';
-  await refreshAllSa();
-  showSaBanner('تمت إضافة الشركة بنجاح. أضف الآن بريد المدير العام أو المدير المالي من نموذج تفعيل المقعد.', 'ok');
-}
-
-async function addSeatSa(ev){
-  ev.preventDefault();
-  const company_id = $('seatCompanyId').value;
-  const email = $('seatEmail').value.trim().toLowerCase();
-  const role = $('seatRole').value;
-  const full_name = $('seatName').value.trim() || null;
-  if (!company_id || !email) return;
-
-  const {error} = await sb.from('company_users').insert({
-    company_id,
-    email,
-    role,
-    full_name,
-    status: 'active'
-  });
-
-  if (error) {
-    showSaBanner('خطأ في إضافة المقعد: ' + error.message, 'err');
-    return;
-  }
-
-  $('seatEmail').value = '';
-  $('seatName').value = '';
-  await refreshAllSa();
-  showSaBanner('تم تفعيل المقعد بنجاح.', 'ok');
-}
-
-function exportAllCsv(){
-  const rows = getUnifiedActivityRows();
-  const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const header = ['Time', 'Company', 'Email', 'Status', 'Details', 'Device', 'Violation'].map(esc).join(',');
-  const lines = rows.map(r => [r.ts, r.company, r.email, r.status, r.details, r.device, r.violation ? 'YES' : 'NO'].map(esc).join(','));
-  const csv = '\uFEFF' + [header, ...lines].join('\n');
-  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'tadaffuq-security-sheet.csv';
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-bootSa();
 </script>
 </body>
-                  </html>
+</html>
