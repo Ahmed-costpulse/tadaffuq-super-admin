@@ -1928,6 +1928,13 @@ const supabaseRepo = {
       sb.from('subscription_grants').select('*').order('granted_at', { ascending: false }),
       sb.rpc('get_payment_instructions')
     ]);
+    let pricesRes = null;
+    try { pricesRes = await sb.from('plan_prices').select('plan_code, currency, price_monthly, price_annual'); } catch (e) {}
+    if (pricesRes && !pricesRes.error && pricesRes.data && pricesRes.data.length) {
+      const pr = clonePrices();
+      pricesRes.data.forEach(x => { (pr[x.plan_code] = pr[x.plan_code] || {})[x.currency] = {m: Number(x.price_monthly), y: Number(x.price_annual)}; });
+      DB.prices = pr;
+    }
     [c, u, d, a, l, lim, subs, ev, plans, gr].forEach(r => must(r, 'load'));
     applyPlanCatalog(plans.data);
     const seats = u.data || [];
