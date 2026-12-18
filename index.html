@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>تدفق · لوحة إدارة العملاء والاشتراكات (معاينة)</title>
+<title>تدفق · لوحة إدارة العملاء والاشتراكات</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -750,6 +750,52 @@ input, select, textarea { font-family: inherit; font-size: 14px; color: var(--in
 
         <div class="card">
           <div class="card-head">
+            <div><h2>أسعار الباقات بالتلات عملات</h2><p>العميل بيدفع بعملة شركته · السنوي = ١٠ شهور · التعديل بيمشي على الدفعات الجديدة بس</p></div>
+          </div>
+          <form class="price-form" id="curPriceForm">
+            <label>عادي · جنيه مصري — شهري
+              <input type="number" min="0" step="1" id="pp_normal_EGP" value="500">
+            </label>
+            <label>عادي · جنيه مصري — سنوي
+              <input type="number" min="0" step="1" id="pp_normal_EGP_y" value="5000">
+            </label>
+            <label>Pro · جنيه مصري — شهري
+              <input type="number" min="0" step="1" id="pp_pro_EGP" value="800">
+            </label>
+            <label>Pro · جنيه مصري — سنوي
+              <input type="number" min="0" step="1" id="pp_pro_EGP_y" value="8000">
+            </label>
+            <label>عادي · ريال سعودي — شهري
+              <input type="number" min="0" step="1" id="pp_normal_SAR" value="49">
+            </label>
+            <label>عادي · ريال سعودي — سنوي
+              <input type="number" min="0" step="1" id="pp_normal_SAR_y" value="490">
+            </label>
+            <label>Pro · ريال سعودي — شهري
+              <input type="number" min="0" step="1" id="pp_pro_SAR" value="79">
+            </label>
+            <label>Pro · ريال سعودي — سنوي
+              <input type="number" min="0" step="1" id="pp_pro_SAR_y" value="790">
+            </label>
+            <label>عادي · دولار — شهري
+              <input type="number" min="0" step="1" id="pp_normal_USD" value="13">
+            </label>
+            <label>عادي · دولار — سنوي
+              <input type="number" min="0" step="1" id="pp_normal_USD_y" value="130">
+            </label>
+            <label>Pro · دولار — شهري
+              <input type="number" min="0" step="1" id="pp_pro_USD" value="21">
+            </label>
+            <label>Pro · دولار — سنوي
+              <input type="number" min="0" step="1" id="pp_pro_USD_y" value="210">
+            </label>
+            <button type="submit" class="btn primary">حفظ أسعار العملات</button>
+          </form>
+          <p class="fineprint">مفيش تحويل تلقائي بين العملات: كل عملة ليها سعرها اللي تحدده انت. تغيير السعر مش بيلمس سعر أي اشتراك شغال.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
             <div><h2>حدود الباقة · إزاي بتتطبق</h2><p>نوعين منفصلين: عدد الأنشطة على الحساب، وعدد الموبايلات لكل نشاط</p></div>
           </div>
           <div class="table-scroll">
@@ -798,23 +844,11 @@ input, select, textarea { font-family: inherit; font-size: 14px; color: var(--in
 
         <div class="card">
           <div class="card-head">
-            <div><h2>تعديل الباقات</h2><p>السعر وحد الأنشطة وحد الموبايلات · التعديل بيمشي على الدفعات الجديدة بس</p></div>
+            <div><h2>حدود الباقات</h2><p>حد الأنشطة وحد الأجهزة · الأسعار بقت في كارت «أسعار الباقات بالتلات عملات» فوق</p></div>
           </div>
           <form class="price-form" id="priceForm">
-            <label>سعر العادي شهري
-              <input type="number" min="0" step="1" id="pNormalM" value="500">
-            </label>
-            <label>سعر العادي سنوي
-              <input type="number" min="0" step="1" id="pNormalY" value="5000">
-            </label>
             <label>أجهزة العادي على الاشتراك
               <input type="number" min="1" step="1" id="pNormalTotal" value="2">
-            </label>
-            <label>سعر Pro شهري
-              <input type="number" min="0" step="1" id="pProM" value="800">
-            </label>
-            <label>سعر Pro سنوي
-              <input type="number" min="0" step="1" id="pProY" value="8000">
             </label>
             <label>حد أنشطة Pro
               <input type="number" min="1" step="1" id="pProBiz" value="3">
@@ -824,7 +858,7 @@ input, select, textarea { font-family: inherit; font-size: 14px; color: var(--in
             </label>
             <button type="submit" class="btn primary">حفظ الباقات</button>
           </form>
-          <p class="fineprint">كل الأسعار معتمدة: ٥٠٠ و٨٠٠ شهري، و5,000 و8,000 سنوي. الحفظ في الوضع الحقيقي بيمشي على plan_catalog عن طريق set_plan_config، وتغيير السعر مش بيلمس سعر أي اشتراك شغال.</p>
+          <p class="fineprint">الحفظ هنا بيعدل الحدود بس (plan_catalog) عن طريق set_plan_config، ومش بيلمس سعر أي اشتراك شغال. أسعار الباقات لكل عملة بتتعدل من الكارت اللي فوق.</p>
         </div>
 
         <div class="card">
@@ -909,6 +943,7 @@ input, select, textarea { font-family: inherit; font-size: 14px; color: var(--in
     <button type="button" class="btn ghost icon-only" id="drawerClose" aria-label="إغلاق">×</button>
   </div>
   <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-body" id="drawerCur" style="border-top:1px solid var(--line);padding-top:4px"></div>
 </aside>
 
 <!-- ===== Modal ===== -->
@@ -951,6 +986,10 @@ const DEMO_OWNER = 'owner@tadaffuq.app';   /* صاحب المنصة في الم�
 const activeGrants = email => DB.grants.filter(g => g.account_email === String(email || '').toLowerCase() && !g.revoked_at);
 const grantSum = (email, kind) => activeGrants(email).filter(g => g.kind === kind).reduce((n, g) => n + Number(g.extra || 0), 0);
 
+const CURRENCIES = {EGP: {sym: 'ج.م', name: 'جنيه مصري'}, SAR: {sym: 'ر.س', name: 'ريال سعودي'}, USD: {sym: '$', name: 'دولار'}};
+const CUR_CODES = ['EGP', 'SAR', 'USD'];
+const curName = c => (CURRENCIES[c] || CURRENCIES.EGP).name;
+const curSymO = c => (CURRENCIES[c] || CURRENCIES.EGP).sym;
 const STATUS_AR = {
   active: 'نشط', trialing: 'تجربة', past_due: 'متأخر', canceled: 'ملغي', suspended: 'موقوف'
 };
@@ -964,11 +1003,22 @@ const addDays = (d, n) => new Date(new Date(d).getTime() + n * DAY);
 const addMonths = (d, n) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
 
 /* ---------- fictional data ---------- */
+/* أسعار الباقات لكل عملة — المعتمدة من أحمد */
+const DEFAULT_PRICES = {
+  normal: {EGP: {m: 500, y: 5000}, SAR: {m: 49, y: 490}, USD: {m: 13, y: 130}},
+  pro:    {EGP: {m: 800, y: 8000}, SAR: {m: 79, y: 790}, USD: {m: 21, y: 210}}
+};
+const clonePrices = () => JSON.parse(JSON.stringify(DEFAULT_PRICES));
+const priceOfCur = (plan, cur, cycle) => {
+  const row = (DB.prices && DB.prices[plan] && DB.prices[plan][cur]) || DEFAULT_PRICES[plan][cur] || DEFAULT_PRICES[plan].EGP;
+  return cycle === 'annual' ? row.y : row.m;
+};
 const DB = {
+  prices: clonePrices(),
   companies: [
-    { id: 'c1', name: 'النور للتجارة', account_email: 'owner@alnoor.example', is_active: true, max_company_devices: 4, created_at: iso(addMonths(TODAY, -9)) },
-    { id: 'c2', name: 'مكتب الأمل للمحاسبة', account_email: 'amal@amal-office.example', is_active: true, max_company_devices: 2, created_at: iso(addMonths(TODAY, -7)) },
-    { id: 'c3', name: 'ورشة الدلتا للأثاث', account_email: 'delta@delta-works.example', is_active: true, max_company_devices: 2, created_at: iso(addDays(TODAY, -6)) },
+    { id: 'c1', currency: 'EGP', name: 'النور للتجارة', account_email: 'owner@alnoor.example', is_active: true, max_company_devices: 4, created_at: iso(addMonths(TODAY, -9)) },
+    { id: 'c2', currency: 'SAR', name: 'مكتب الأمل للمحاسبة', account_email: 'amal@amal-office.example', is_active: true, max_company_devices: 2, created_at: iso(addMonths(TODAY, -7)) },
+    { id: 'c3', currency: 'USD', name: 'ورشة الدلتا للأثاث', account_email: 'delta@delta-works.example', is_active: true, max_company_devices: 2, created_at: iso(addDays(TODAY, -6)) },
     { id: 'c4', name: 'سمارت للتوزيع', account_email: 'smart@smart-dist.example', is_active: true, max_company_devices: 5, created_at: iso(addMonths(TODAY, -5)) },
     { id: 'c5', name: 'عيادة الشفاء', account_email: 'shefa@shefa-clinic.example', is_active: true, max_company_devices: 2, created_at: iso(addMonths(TODAY, -4)) },
     { id: 'c6', name: 'مطعم بيت الكشري', account_email: 'koshery@koshery.example', is_active: true, max_company_devices: 3, created_at: iso(addMonths(TODAY, -3)) },
@@ -1080,6 +1130,7 @@ const state = {
 const $ = id => document.getElementById(id);
 const q = sel => document.querySelector(sel);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtNum = n => Number(n || 0).toLocaleString('en-US');
 const fmtEGP = n => Number(n || 0).toLocaleString('en-US') + ' ج.م';
 const fmtDate = d => d ? new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }) : '·';
 const fmtShort = d => d ? new Date(d).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' }) : '·';
@@ -1321,7 +1372,7 @@ function renderCustomers() {
     const renewIn = s && s.status !== 'canceled' ? daysFromNow(s.period_end) : null;
     const meterCls = used > lim ? 'over' : '';
     return '<tr>' +
-      '<td data-label="الشركة"><div><div class="cell-strong">' + esc(c.name) + '</div><div class="cell-sub">' + (c.is_active ? 'نشطة' : 'موقوفة') + '</div></div></td>' +
+      '<td data-label="الشركة"><div><div class="cell-strong">' + esc(c.name) + ' <span class="badge normal" style="font-size:10px;padding:1px 7px">' + curSymO(c.currency) + '</span></div><div class="cell-sub">' + (c.is_active ? 'نشطة' : 'موقوفة') + ' · ' + curName(c.currency) + '</div></div></td>' +
       '<td data-label="الحساب"><span class="mono">' + esc(c.account_email) + '</span></td>' +
       '<td data-label="الباقة">' + (plan ? '<span class="badge ' + s.plan + '">' + plan.name + '</span>' : '<span class="badge canceled">بدون اشتراك</span>') + '</td>' +
       '<td data-label="الأنشطة"><div class="meter"><div class="meter-bar"><div class="meter-fill ' + meterCls + '" style="width:' + Math.min(100, (used / lim) * 100) + '%"></div></div><span class="meter-txt">' + used + ' من ' + lim + '</span></div></td>' +
@@ -1403,9 +1454,12 @@ function renderPlans() {
     const p = PLANS[c.key];
     return '<div class="plan ' + (c.key === 'pro' ? 'featured' : '') + '">' +
       '<div class="plan-top"><span class="plan-name">' + c.name + '</span><span class="tag soft">' + esc(c.note) + '</span></div>' +
-      '<div class="plan-price num">' + p.monthly + ' <small>ج.م / شهر</small></div>' +
-      '<div class="plan-alt">أو ' + p.annual.toLocaleString('en-US') + ' ج.م سنويًا' +
-        (PRICE_APPROVED.annual ? '' : ' <span class="tag warn">السنوي مقترح · مش معتمد</span>') + '</div>' +
+      '<div class="plan-price num">' + priceOfCur(c.key, 'EGP', 'monthly') + ' <small>ج.م / شهر</small></div>' +
+      '<div class="plan-alt">أو ' + priceOfCur(c.key, 'EGP', 'annual').toLocaleString('en-US') + ' ج.م سنويًا</div>' +
+      '<div class="plan-alt" style="margin-top:4px;font-size:11.5px">' +
+        'سعودي: ' + priceOfCur(c.key, 'SAR', 'monthly') + ' ر.س / شهر · ' + priceOfCur(c.key, 'SAR', 'annual') + ' سنوي' +
+        ' &nbsp;·&nbsp; دولار: $' + priceOfCur(c.key, 'USD', 'monthly') + ' / شهر · $' + priceOfCur(c.key, 'USD', 'annual') + ' سنوي' +
+      '</div>' +
       '<div class="plan-limits">' +
         '<div><span>حد الأنشطة</span><b>' + p.maxBusinesses + '</b></div>' +
         '<div><span>أجهزة على الاشتراك</span><b>' + p.devicesTotal + '</b></div>' +
@@ -1420,6 +1474,12 @@ function renderPlans() {
 
   /* خانات التعديل بتعرض قيم plan_catalog الحالية */
   const set = (id, v) => { const el = $(id); if (el) el.value = v; };
+  ['EGP','SAR','USD'].forEach(cu => {
+    ['normal','pro'].forEach(pl => {
+      const el = $('pp_' + pl + '_' + cu); if (el) el.value = priceOfCur(pl, cu, 'monthly');
+      const el2 = $('pp_' + pl + '_' + cu + '_y'); if (el2) el2.value = priceOfCur(pl, cu, 'annual');
+    });
+  });
   set('pNormalM', PLANS.normal.monthly); set('pNormalY', PLANS.normal.annual); set('pNormalTotal', PLANS.normal.devicesTotal);
   set('pProM', PLANS.pro.monthly);       set('pProY', PLANS.pro.annual);       set('pProBiz', PLANS.pro.maxBusinesses);
   set('pProTotal', PLANS.pro.devicesTotal);
@@ -1502,6 +1562,20 @@ function openDrawer(companyId) {
 
   $('drawerName').textContent = c.name;
   $('drawerAccount').textContent = c.account_email;
+  const curBox = document.getElementById('drawerCur');
+  if (curBox) {
+    curBox.innerHTML = '<div class="dsec"><div class="dsec-head"><h3>عملة الشركة</h3><span class="badge normal">' + curSymO(c.currency) + ' ' + curName(c.currency) + '</span></div>' +
+      '<div class="field"><label>أرقام العميل بتظهر بعملته</label><select id="drawerCurSel">' +
+      CUR_CODES.map(k => '<option value="' + k + '"' + ((c.currency || 'EGP') === k ? ' selected' : '') + '>' + CURRENCIES[k].name + ' (' + CURRENCIES[k].sym + ')</option>').join('') +
+      '</select><span class="hint">مفيش تحويل بين العملات: بيانات كل شركة بعملتها زي ما هي.</span></div>' +
+      '<div class="drawer-actions"><button type="button" class="btn sm primary" id="drawerCurSave">حفظ العملة</button></div></div>';
+    const btn = document.getElementById('drawerCurSave');
+    if (btn) btn.onclick = async () => {
+      const code = document.getElementById('drawerCurSel').value;
+      const done = await run(() => repo.setCompanyCurrency(c.id, code), 'عملة ' + c.name + ' إلى ' + curName(code));
+      if (done) { await refreshData(); renderAll(); openDrawer(c.id); }
+    };
+  }
 
   $('drawerBody').innerHTML =
     '<div class="dsec"><div class="dsec-head"><h3>الاشتراك</h3>' +
@@ -1676,6 +1750,11 @@ const mockRepo = {
     if (next < on) throw new Error('الحد الجديد (' + next + ') أقل من عدد الموبايلات المعتمدة (' + on + ')');
     c.max_company_devices = next;
   },
+  async setCompanyCurrency(id, code) {
+    const r = await sb.from('companies').update({ currency: CURRENCIES[code] ? code : 'EGP' }).eq('id', id);
+    if (r.error && /currency/i.test(r.error.message || '')) throw new Error('عمود العملة لسه مش موجود في القاعدة — شغّل لصقة العملات الأول');
+    must(r, 'setCompanyCurrency');
+  },
   async setCompanyActive(id, v) { const c = company(id); if (c) c.is_active = !!v; },
   async setDeviceApproved(id, v) {
     const d = DB.devices.find(x => x.id === id);
@@ -1736,6 +1815,10 @@ const mockRepo = {
     if (next < have) throw new Error('الحد الجديد (' + next + ') أقل من عدد الأنشطة الموجودة (' + have + ')');
     upsertLimit(email, next);
   },
+  async setPlanPrice(p) {
+    if (!DB.prices[p.plan]) DB.prices[p.plan] = clonePrices()[p.plan];
+    DB.prices[p.plan][p.currency] = {m: Number(p.monthly), y: Number(p.annual)};
+  },
   async setPlanConfig(p) {
     const plan = PLANS[p.code];
     if (!plan) return;
@@ -1748,8 +1831,12 @@ const mockRepo = {
   async addSeat(row) { DB.seats.push(Object.assign({ id: 's' + Date.now(), status: 'active' }, row)); },
   async addCompany(row) {
     const id = 'c' + Date.now();
-    DB.companies.push(Object.assign({ id, is_active: true, created_at: iso(TODAY) }, row));
+    DB.companies.push(Object.assign({ id, is_active: true, currency: 'EGP', created_at: iso(TODAY) }, row));
     return id;
+  },
+  async setCompanyCurrency(id, code) {
+    const c = DB.companies.find(x => x.id === id);
+    if (c) c.currency = CURRENCIES[code] ? code : 'EGP';
   },
   async deleteCompany(id) {
     DB.seats = DB.seats.filter(s => s.company_id !== id);
@@ -1895,6 +1982,11 @@ const supabaseRepo = {
   async setBusinessLimit(email, n) {
     must(await sb.rpc('set_business_limit', { p_account_email: String(email).toLowerCase(), p_max: Math.max(1, Math.round(n)) }), 'setBusinessLimit');
   },
+  async setPlanPrice(p) {
+    must(await sb.rpc('set_plan_price', {
+      p_plan: p.plan, p_currency: p.currency, p_monthly: Number(p.monthly), p_annual: Number(p.annual)
+    }), 'setPlanPrice');
+  },
   async setPlanConfig(p) {
     must(await sb.rpc('set_plan_config', {
       p_code: p.code,
@@ -1915,9 +2007,17 @@ const supabaseRepo = {
     const email = String(row.account_email || '').trim().toLowerCase();
     if (!email) throw new Error('إيميل الحساب مطلوب');
     /* companies مفيهاش إيميل في قاعدة الإنتاج: الشركة بتتصل بالحساب عن طريق مقعد المالك */
-    const res = must(await sb.from('companies').insert({
-      name: row.name, max_seats: 2, max_company_devices: row.max_company_devices, is_active: true
-    }).select().single(), 'addCompany');
+    let res = await sb.from('companies').insert({
+      name: row.name, max_seats: 2, max_company_devices: row.max_company_devices, is_active: true,
+      currency: CURRENCIES[row.currency] ? row.currency : 'EGP'
+    }).select().single();
+    if (res.error) {
+      /* لو عمود العملة لسه مش موجود في القاعدة، بنضيف العميل من غير عملة */
+      res = await sb.from('companies').insert({
+        name: row.name, max_seats: 2, max_company_devices: row.max_company_devices, is_active: true
+      }).select().single();
+    }
+    must(res, 'addCompany');
     const id = res.data.id;
     try {
       must(await sb.from('company_users').insert({
@@ -2025,7 +2125,8 @@ function openPay(arg) {
   let pick = { plan: s ? s.plan : 'normal', cycle: s ? s.cycle : 'monthly' };
 
   const body = () => {
-    const price = pick.cycle === 'annual' ? PLANS[pick.plan].annual : PLANS[pick.plan].monthly;
+    const cur = (c && c.currency) || 'EGP';
+    const price = priceOfCur(pick.plan, cur, pick.cycle);
     const period = pick.cycle === 'annual' ? '١٢ شهر' : 'شهر';
     return '<div class="field"><label>الحساب</label><input value="' + esc((c ? c.name + ' · ' : '') + email) + '" disabled dir="ltr"></div>' +
       (s ? '' :
@@ -2035,10 +2136,10 @@ function openPay(arg) {
         '</div></div>') +
       '<div class="field"><label>الدورة</label><div class="choice-row">' +
         ['monthly', 'annual'].map(k => '<button type="button" class="choice ' + (pick.cycle === k ? 'on' : '') + '" data-pay="cycle" data-v="' + k + '">' +
-          '<strong>' + (k === 'monthly' ? 'شهري' : 'سنوي') + '</strong><span>' + fmtEGP(k === 'monthly' ? PLANS[pick.plan].monthly : PLANS[pick.plan].annual) + '</span></button>').join('') +
+          '<strong>' + (k === 'monthly' ? 'شهري' : 'سنوي') + '</strong><span>' + fmtNum(priceOfCur(pick.plan, (c && c.currency) || 'EGP', k)) + ' ' + curSymO((c && c.currency) || 'EGP') + '</span></button>').join('') +
       '</div></div>' +
       '<div class="field-row">' +
-        '<div class="field"><label>المبلغ المستلم (ج.م)</label><input id="payAmount" type="number" min="1" step="1" value="' + price + '"></div>' +
+        '<div class="field"><label>المبلغ المستلم (' + curSymO(cur) + ')</label><input id="payAmount" type="number" min="1" step="1" value="' + price + '"><span class="hint">بعملة الشركة: ' + curName(cur) + '</span></div>' +
         '<div class="field"><label>طريقة الدفع</label><select id="payMethod">' +
           METHODS.map(m => '<option value="' + m.v + '">' + m.label + '</option>').join('') + '</select></div>' +
       '</div>' +
@@ -2192,9 +2293,12 @@ function openManage(id) {
 
 /* ---------- إضافة عميل ---------- */
 function openAddCustomer() {
-  let pick = { plan: 'normal', cycle: 'monthly', withSub: false };
+  let pick = { plan: 'normal', cycle: 'monthly', withSub: false, currency: 'EGP' };
   const body = () => '<div class="field"><label>اسم الشركة</label><input id="ncName" placeholder="مثال: شركة النخبة للتجارة"></div>' +
     '<div class="field"><label>إيميل صاحب النشاط</label><input id="ncEmail" type="email" dir="ltr" placeholder="owner@company.example"><span class="hint">الاشتراك وحد الأنشطة بيتسجلوا على الإيميل ده.</span></div>' +
+    '<div class="field"><label>عملة الشركة</label><div class="choice-row" style="grid-template-columns:repeat(3,1fr)">' +
+      CUR_CODES.map(k => '<button type="button" class="choice ' + (pick.currency === k ? 'on' : '') + '" data-nc="currency" data-v="' + k + '"><strong>' + CURRENCIES[k].name + '</strong><span>' + CURRENCIES[k].sym + '</span></button>').join('') +
+    '</div><span class="hint">أرقام العميل هتظهر بالعملة دي في كل شاشاته. مفيش تحويل بين العملات.</span></div>' +
     '<div class="field-row"><div class="field"><label>حد الأجهزة (الباقة: ' + PLANS[pick.plan].devices + ')</label><input id="ncDev" type="number" min="1" max="50" value="' + PLANS[pick.plan].devices + '"></div>' +
     '<div class="field"><label>اسم المدير العام</label><input id="ncSeat" placeholder="اختياري"></div></div>' +
     '<div class="field"><label>الاشتراك</label><div class="choice-row">' +
@@ -2216,6 +2320,7 @@ function openAddCustomer() {
     document.querySelectorAll('#modalBody [data-nc]').forEach(b => b.onclick = () => {
       const v = keep();
       if (b.dataset.nc === 'sub') pick.withSub = b.dataset.v === 'trial';
+      if (b.dataset.nc === 'currency') pick.currency = b.dataset.v;
       else pick[b.dataset.nc] = b.dataset.v;
       $('modalBody').innerHTML = body();
       $('ncName').value = v.name; $('ncEmail').value = v.email; $('ncSeat').value = v.seat;
@@ -2231,7 +2336,7 @@ function openAddCustomer() {
     if (!name || !email) { toast('اكتب اسم الشركة والإيميل'); return; }
     $('ncSave').disabled = true;
     try {
-      const companyId = await repo.addCompany({ name, account_email: email, max_company_devices: Math.max(1, Number($('ncDev').value || 2)) });
+      const companyId = await repo.addCompany({ name, account_email: email, currency: pick.currency || 'EGP', max_company_devices: Math.max(1, Number($('ncDev').value || 2)) });
       await repo.addSeat({ company_id: companyId, email, role: 'gm', full_name: $('ncSeat').value.trim() || null });
       if (pick.withSub) {
         await repo.setBusinessLimit(email, PLANS[pick.plan].maxBusinesses);
@@ -2487,12 +2592,25 @@ $('priceForm').addEventListener('submit', async e => {
   e.preventDefault();
   const num = (id, dflt) => { const el = $(id); const v = el ? Number(el.value) : NaN; return isNaN(v) ? dflt : v; };
   const cfg = [
-    { code: 'normal', monthly: num('pNormalM', PLANS.normal.monthly), annual: num('pNormalY', PLANS.normal.annual), devicesTotal: Math.max(1, num('pNormalTotal', PLANS.normal.devicesTotal)) },
-    { code: 'pro', monthly: num('pProM', PLANS.pro.monthly), annual: num('pProY', PLANS.pro.annual), maxBusinesses: Math.max(1, num('pProBiz', PLANS.pro.maxBusinesses)), devicesTotal: Math.max(1, num('pProTotal', PLANS.pro.devicesTotal)) }
+    { code: 'normal', monthly: null, annual: null, devicesTotal: Math.max(1, num('pNormalTotal', PLANS.normal.devicesTotal)) },
+    { code: 'pro', monthly: null, annual: null, maxBusinesses: Math.max(1, num('pProBiz', PLANS.pro.maxBusinesses)), devicesTotal: Math.max(1, num('pProTotal', PLANS.pro.devicesTotal)) }
   ];
   const ok = await run(async () => { for (const c of cfg) await repo.setPlanConfig(c); }, 'تحديث الباقات');
   if (!ok) return;
   toast('اتحفظت الباقات. مفيش اشتراك شغال اتغير سعره.');
+  renderAll();
+});
+
+$('curPriceForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const num = (id, dflt) => { const el = $(id); const v = el ? Number(el.value) : NaN; return isNaN(v) ? dflt : v; };
+  const rows = [];
+  ['EGP','SAR','USD'].forEach(cu => ['normal','pro'].forEach(pl => {
+    rows.push({ plan: pl, currency: cu, monthly: num('pp_' + pl + '_' + cu, priceOfCur(pl, cu, 'monthly')), annual: num('pp_' + pl + '_' + cu + '_y', priceOfCur(pl, cu, 'annual')) });
+  }));
+  const ok = await run(async () => { for (const r of rows) await repo.setPlanPrice(r); }, 'تحديث أسعار العملات');
+  if (!ok) return;
+  toast('اتحفظت أسعار التلات عملات. مفيش اشتراك شغال اتغير سعره.');
   renderAll();
 });
 
