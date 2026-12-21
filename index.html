@@ -623,6 +623,7 @@ input, select, textarea { font-family: inherit; font-size: 14px; color: var(--in
                   <th>الأنشطة</th>
                   <th>المقاعد</th>
                   <th>الأجهزة</th>
+                  <th>الفروع</th>
                   <th>الحالة</th>
                   <th>التجديد</th>
                   <th></th>
@@ -1094,6 +1095,7 @@ const DB = {
     { email: 'horreya@horreya.example', max_businesses: 1 },
     { email: 'noon@noon-academy.example', max_businesses: 1 }
   ],
+  branch_counts: [],
   logs: [
     { id: 'l1', email: 'owner@alnoor.example', outcome: 'allowed', reason: 'دخول ناجح', device_label: 'لابتوب المكتب', created_at: iso(addDays(TODAY, 0)) },
     { id: 'l2', email: 'finance@alnoor.example', outcome: 'allowed', reason: 'دخول ناجح', device_label: 'موبايل المدير', created_at: iso(addDays(TODAY, 0)) },
@@ -1161,6 +1163,25 @@ const devicesOf = cid => DB.devices.filter(d => d.company_id === cid);
 const limitOf = email => {
   const row = DB.account_limits.find(l => l.email === String(email || '').toLowerCase());
   return row ? Number(row.max_businesses) : 1;
+};
+/* الفروع ميزة Pro: الحساب العادي حده فرع واحد مهما كان، والـ Pro إحنا اللي بندي له الرقم
+   (account_limits.max_branches). نفس منطق account_max_branches() في القاعدة. */
+const PRO_BRANCH_DEFAULT = 10;
+const isProAccount = email => limitOf(email) > 1;
+const branchLimitOf = email => {
+  if (!isProAccount(email)) return 1;
+  const row = DB.account_limits.find(l => l.email === String(email || '').toLowerCase());
+  const v = row && row.max_branches != null ? Number(row.max_branches) : PRO_BRANCH_DEFAULT;
+  return Math.max(1, v);
+};
+/* أي رقم صحيح من 1 وطالع — مفيش حد أقصى على الفروع */
+const intFromText = v => {
+  const n = parseInt(String(v == null ? '' : v).replace(/[\s,]/g, ''), 10);
+  return isNaN(n) ? 0 : n;
+};
+const branchesOfCompany = cid => {
+  const row = (DB.branch_counts || []).find(x => String(x.company_id) === String(cid));
+  return row ? Number(row.branches) || 0 : 0;
 };
 const priceOf = s => s ? (s.cycle === 'annual' ? PLANS[s.plan].annual : PLANS[s.plan].monthly) : 0;
 const mrrOf = s => s ? (s.cycle === 'annual' ? PLANS[s.plan].annual / 12 : PLANS[s.plan].monthly) : 0;
@@ -1378,6 +1399,9 @@ function renderCustomers() {
       '<td data-label="الأنشطة"><div class="meter"><div class="meter-bar"><div class="meter-fill ' + meterCls + '" style="width:' + Math.min(100, (used / lim) * 100) + '%"></div></div><span class="meter-txt">' + used + ' من ' + lim + '</span></div></td>' +
       '<td data-label="المقاعد">' + seats + '</td>' +
       '<td data-label="الأجهزة"><span class="' + (over ? 'badge violation' : '') + '">' + devOk + ' من ' + c.max_company_devices + '</span></td>' +
+      '<td data-label="الفروع">' + (isProAccount(c.account_email)
+        ? '<span class="meter-txt">' + branchesOfCompany(c.id) + ' من ' + branchLimitOf(c.account_email) + '</span>'
+        : '<span class="badge normal" style="font-size:10px">Pro فقط</span>') + '</td>' +
       '<td data-label="الحالة">' + (c.is_active ? '<span class="badge active">نشطة</span>' : '<span class="badge suspended">موقوفة</span>') + '</td>' +
       '<td data-label="التجديد">' + (s && s.status !== 'canceled' ? '<div>' + fmtDate(s.period_end) + '</div><div class="cell-sub">' + (renewIn >= 0 ? 'بعد ' + renewIn + ' يوم' : 'متأخر ' + Math.abs(renewIn) + ' يوم') + '</div>' : '·') + '</td>' +
       '<td><div class="row-actions">' +
@@ -1556,6 +1580,9 @@ function openDrawer(companyId) {
   const plan = s ? PLANS[s.plan] : null;
   const used = DB.companies.filter(x => x.account_email === c.account_email).length;
   const lim = limitOf(c.account_email);
+  const pro = lim > 1;
+  const brLim = branchLimitOf(c.account_email);
+  const brUsed = branchesOfCompany(c.id);
   const seats = seatsOf(c.id), devs = devicesOf(c.id);
 
   const payCount = DB.events.filter(e => e.account_email === c.account_email).length;
@@ -1600,6 +1627,17 @@ function openDrawer(companyId) {
       '<button type="button" data-act="biz" data-email="' + esc(c.account_email) + '" data-delta="1">+</button>' +
       '<button type="button" class="btn sm ghost" data-act="biz-exact" data-email="' + esc(c.account_email) + '">رقم محدد</button></div>' +
       '<p class="fineprint" style="margin-top:8px">الباقة العادية = نشاط واحد. Pro = لحد ' + PLANS.pro.maxBusinesses + ' أنشطة. ده نفس عمود account_limits.max_businesses اللي اللوحة بتقراه اليوم، ومش بينزل تحت عدد الأنشطة الموجودة (' + used + ').</p></div>' +
+
+    '<div class="dsec"><div class="dsec-head"><h3>حد الفروع</h3><span class="cell-sub">' +
+      brUsed + ' فروع على النشاط ده · ' + (pro ? 'Pro' : 'الباقة العادية') + '</span></div>' +
+      (pro
+        ? '<div class="stepper"><button type="button" data-act="br" data-email="' + esc(c.account_email) + '" data-delta="-1"' +
+            (brLim <= Math.max(1, brUsed) ? ' disabled title="مش بينزل تحت عدد الفروع الموجود"' : '') + '>−</button>' +
+            '<span class="val">' + brLim + '</span>' +
+            '<button type="button" data-act="br" data-email="' + esc(c.account_email) + '" data-delta="1">+</button>' +
+            '<button type="button" class="btn sm ghost" data-act="br-exact" data-email="' + esc(c.account_email) + '">رقم محدد</button></div>' +
+          '<p class="fineprint" style="margin-top:8px">الفروع ميزة Pro، وإنت اللي بتحدد الرقم لكل عميل (account_limits.max_branches) — أي رقم من 1 وطالع، مفيش حد أقصى. مش بينزل تحت عدد الفروع الموجودة على النشاط (' + brUsed + ')، وأي فرع زيادة التطبيق بيرفضه بالرسالة BRANCH_LIMIT_REACHED.</p>'
+        : '<p class="fineprint">الفروع في باقة Pro بس. الحساب ده على الباقة العادية، فحده فرع واحد مهما كان — الرقم بيتفتح لما يبقى Pro.</p>') + '</div>' +
 
     '<div class="dsec"><div class="dsec-head"><h3>المقاعد (' + seats.length + ')</h3>' +
       '<button type="button" class="btn sm ghost" data-act="add-seat" data-id="' + c.id + '">+ مقعد</button></div>' +
@@ -1815,6 +1853,16 @@ const mockRepo = {
     if (next < have) throw new Error('الحد الجديد (' + next + ') أقل من عدد الأنشطة الموجودة (' + have + ')');
     upsertLimit(email, next);
   },
+  async setBranchLimit(email, n) {
+    const e = String(email || '').toLowerCase();
+    if (!isProAccount(e)) throw new Error('الفروع في باقة Pro بس');
+    const next = Math.max(1, Math.round(n));
+    const have = companiesOf(e).reduce((m, c) => Math.max(m, branchesOfCompany(c.id)), 0);
+    if (next < have) throw new Error('الحد الجديد (' + next + ') أقل من عدد فروع النشاط (' + have + ')');
+    const row = DB.account_limits.find(l => l.email === e);
+    if (row) row.max_branches = next; else DB.account_limits.push({ email: e, max_businesses: 1, max_branches: next });
+    return next;
+  },
   async setPlanPrice(p) {
     if (!DB.prices[p.plan]) DB.prices[p.plan] = clonePrices()[p.plan];
     DB.prices[p.plan][p.currency] = {m: Number(p.monthly), y: Number(p.annual)};
@@ -1928,6 +1976,8 @@ const supabaseRepo = {
       sb.from('subscription_grants').select('*').order('granted_at', { ascending: false }),
       sb.rpc('get_payment_instructions')
     ]);
+    let brRes = null;
+    try { brRes = await sb.rpc('account_branch_counts'); } catch (e) {}
     let pricesRes = null;
     try { pricesRes = await sb.from('plan_prices').select('plan_code, currency, price_monthly, price_annual'); } catch (e) {}
     if (pricesRes && !pricesRes.error && pricesRes.data && pricesRes.data.length) {
@@ -1945,6 +1995,7 @@ const supabaseRepo = {
       alerts: a.data || [],
       logs: l.data || [],
       account_limits: lim.data || [],
+      branch_counts: (brRes && !brRes.error && Array.isArray(brRes.data)) ? brRes.data : [],
       subscriptions: (subs.data || []).map(mapSubRow),
       events: (ev.data || []).map(mapEventRow),
       grants: gr.data || [],
@@ -1988,6 +2039,10 @@ const supabaseRepo = {
   },
   async setBusinessLimit(email, n) {
     must(await sb.rpc('set_business_limit', { p_account_email: String(email).toLowerCase(), p_max: Math.max(1, Math.round(n)) }), 'setBusinessLimit');
+  },
+  async setBranchLimit(email, n) {
+    /* مفيش سقف: أي رقم صحيح من 1 وطالع */
+    must(await sb.rpc('set_branch_limit', { p_account_email: String(email).toLowerCase(), p_max: Math.max(1, Math.round(n)) }), 'setBranchLimit');
   },
   async setPlanPrice(p) {
     must(await sb.rpc('set_plan_price', {
@@ -2446,6 +2501,23 @@ document.addEventListener('click', async ev => {
     if (v === null || v === '') return;
     const next = Math.max(1, Number(v) || 1);
     const done = await run(() => repo.setBusinessLimit(email, next), 'حد أنشطة ' + email + ' أصبح ' + next);
+    if (done && state.drawerCompany) openDrawer(state.drawerCompany);
+    return;
+  }
+  if (act === 'br') {
+    const email = el.dataset.email;
+    const next = branchLimitOf(email) + Number(el.dataset.delta);
+    if (next < 1) return;
+    const done = await run(() => repo.setBranchLimit(email, next), 'حد فروع ' + email + ' أصبح ' + next);
+    if (done && state.drawerCompany) openDrawer(state.drawerCompany);
+    return;
+  }
+  if (act === 'br-exact') {
+    const email = el.dataset.email;
+    const v = window.prompt('أقصى عدد فروع للحساب ' + email + ' (أي رقم من 1 وطالع، مفيش حد أقصى):', String(branchLimitOf(email)));
+    if (v === null || v === '') return;
+    const next = Math.max(1, intFromText(v));
+    const done = await run(() => repo.setBranchLimit(email, next), 'حد فروع ' + email + ' أصبح ' + next);
     if (done && state.drawerCompany) openDrawer(state.drawerCompany);
     return;
   }
