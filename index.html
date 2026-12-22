@@ -1880,6 +1880,9 @@ const mockRepo = {
   async addCompany(row) {
     const id = 'c' + Date.now();
     DB.companies.push(Object.assign({ id, is_active: true, currency: 'EGP', created_at: iso(TODAY) }, row));
+    /* المقعد بيتعمل هنا زي النسخة الحقيقية، عشان مسار «عميل جديد» ميعملوش مرتين */
+    DB.seats.push({ id: 's' + Date.now(), company_id: id, email: String(row.account_email || '').toLowerCase(),
+      role: 'gm', full_name: row.full_name || null, status: 'active', created_at: iso(TODAY) });
     return id;
   },
   async setCompanyCurrency(id, code) {
@@ -2083,7 +2086,7 @@ const supabaseRepo = {
     const id = res.data.id;
     try {
       must(await sb.from('company_users').insert({
-        company_id: id, email, role: 'gm', full_name: null, status: 'active'
+        company_id: id, email, role: 'gm', full_name: row.full_name || null, status: 'active'
       }), 'addCompany seat');
     } catch (e) {
       try { await sb.from('companies').delete().eq('id', id); } catch (e2) {}
@@ -2398,8 +2401,9 @@ function openAddCustomer() {
     if (!name || !email) { toast('اكتب اسم الشركة والإيميل'); return; }
     $('ncSave').disabled = true;
     try {
-      const companyId = await repo.addCompany({ name, account_email: email, currency: pick.currency || 'EGP', max_company_devices: Math.max(1, Number($('ncDev').value || 2)) });
-      await repo.addSeat({ company_id: companyId, email, role: 'gm', full_name: $('ncSeat').value.trim() || null });
+      const companyId = await repo.addCompany({ name, account_email: email, currency: pick.currency || 'EGP',
+        max_company_devices: Math.max(1, Number($('ncDev').value || 2)), full_name: $('ncSeat').value.trim() || null });
+      /* المقعد بيتعمل جوه addCompany — أي insert تاني بنفس الإيميل بيرفض (company_users_company_id_email_key) */
       if (pick.withSub) {
         await repo.setBusinessLimit(email, PLANS[pick.plan].maxBusinesses);
         if (CONFIG.mode === 'preview') {
