@@ -2868,5 +2868,305 @@ async function start() {
 })();
 
 </script>
+<script>
+/* ===== بنود الكارت — لوحة صاحب المنصة =====
+   مكتبة بنود، معاينة بكارت الشركة بأرقامها الحقيقية، وتفعيل بضغطة.
+   مفيش أي كتابة على الشركة قبل «تفعيل». */
+(function(){
+  var GROUPS = [
+    {t:'الربحية', items:[
+      {k:'profit', l:'صافي الربح', fixed:true},
+      {k:'margin', l:'هامش الربح'},
+      {k:'top_expense', l:'أعلى بند مصاريف'},
+      {k:'mom', l:'مقارنة بالشهر اللي فات'}
+    ]},
+    {t:'السيولة', items:[
+      {k:'cash', l:'النقدية', fixed:true},
+      {k:'net', l:'صافي الوضع', always:true},
+      {k:'runway', l:'عمر النقدي', fixed:true},
+      {k:'payables', l:'الالتزامات اللي عليك'}
+    ]},
+    {t:'المبيعات', items:[
+      {k:'sales', l:'المبيعات'},
+      {k:'month_sales', l:'مبيعات الشهر الحالي'},
+      {k:'avg_invoice', l:'متوسط الفاتورة'},
+      {k:'receivables', l:'الذمم المدينة'}
+    ]},
+    {t:'التشغيل', items:[
+      {k:'expenses', l:'المصروفات'},
+      {k:'tx_count', l:'عدد الحركات'},
+      {k:'inventory', l:'قيمة المخزون', fixed:true}
+    ]},
+    {t:'بنود إضافية', items:[
+      {k:'collection_rate', l:'نسبة التحصيل'},
+      {k:'oldest_due', l:'أقدم مديونية'},
+      {k:'up30', l:'المستحق خلال 30 يوم'},
+      {k:'branch_revenue', l:'إيراد كل فرع'},
+      {k:'growth', l:'نسبة النمو'},
+      {k:'tax', l:'الضريبة المستحقة'}
+    ]}
+  ];
+  var FIXED = ['cash','profit','runway','inventory','net'];
+  var ALL = [];
+  GROUPS.forEach(function(g){ g.items.forEach(function(it){ ALL.push(it); }); });
+
+  function money(v){ return (v===null||v===undefined||!isFinite(v)) ? '—' : ((v>0?'+':'') + fmtN(v) + ' ج.م'); }
+  function pctv(v){ return (v===null||v===undefined||!isFinite(v)) ? '—' : ((v>0?'+':'') + (Math.round(v*10)/10) + '%'); }
+  function fmtN(v){ var n = Number(v); return isFinite(n) ? n.toLocaleString('en-US', {maximumFractionDigits: 0}) : '—'; }
+  function months(d){ return (d && d.months) ? d.months.slice() : []; }
+  function salesTotal(d){ return months(d).reduce(function(a,m){ return a + Number(m.sales||0); }, 0); }
+
+  function valueOf(k, d){
+    var m = months(d), st = salesTotal(d);
+    switch(k){
+      case 'cash': return money(Number(d.cash||0));
+      case 'profit': return money(Number(d.profit_total||0));
+      case 'net': return money(Number(d.net||0));
+      case 'runway': return (d.runway === null || d.runway === undefined) ? '-' : (Number(d.runway) + ' شهر');
+      case 'inventory': return money(Number(d.inv_value||0));
+      case 'sales': return money(st);
+      case 'month_sales': var cur = new Date().toISOString().slice(0,7);
+        var mm = m.filter(function(x){ return x.month === cur; })[0];
+        return money(mm ? Number(mm.sales||0) : 0);
+      case 'avg_invoice': var n = Number(d.sales_count||0); return n > 0 ? money(st/n) : '—';
+      case 'receivables': return money(Number(d.rec||0));
+      case 'payables': return money(Number(d.pay||0));
+      case 'tax': return money(Number(d.tax||0));
+      case 'up30': return money(Number(d.up30||0));
+      case 'margin': return st > 0 ? pctv(Number(d.profit_total||0)/st*100) : '—';
+      case 'top_expense': return (d.top_expense_amount === null || d.top_expense_amount === undefined) ? '—' : money(-Math.abs(Number(d.top_expense_amount)));
+      case 'mom': if (m.length < 2) return '—'; var a1 = Number(m[0].profit||0), b1 = Number(m[1].profit||0);
+        return b1 ? pctv((a1-b1)/Math.abs(b1)*100) : '—';
+      case 'growth': if (m.length < 2) return '—'; var a2 = Number(m[0].sales||0), b2 = Number(m[1].sales||0);
+        return b2 ? pctv((a2-b2)/b2*100) : '—';
+      case 'expenses': var o = m.reduce(function(a,x){ return a + Number(x.opex||0); }, 0); return money(-Math.abs(o));
+      case 'tx_count': return fmtN(d.tx_count||0);
+      case 'collection_rate': return (d.collection_rate === null || d.collection_rate === undefined) ? '—' : pctv(Number(d.collection_rate));
+      case 'oldest_due': return (d.oldest_due_days === null || d.oldest_due_days === undefined) ? '—' : (fmtN(d.oldest_due_days) + ' يوم');
+      case 'branch_revenue': return d.branch_top_name ? money(Number(d.branch_top_sales||0)) : '—';
+    }
+    return '—';
+  }
+  function labelOf(k, d){
+    var it = ALL.filter(function(x){ return x.k === k; })[0];
+    var l = it ? it.l : k;
+    if (k === 'top_expense' && d && d.top_expense_cat) return l + ' · ' + d.top_expense_cat;
+    if (k === 'branch_revenue' && d && d.branch_top_name) return l + ' · ' + d.branch_top_name;
+    return l;
+  }
+
+  function css(){
+    if (document.getElementById('pmxCss2')) return;
+    var s = document.createElement('style'); s.id = 'pmxCss2';
+    s.textContent = ''
+    + '.pmx-bg{position:fixed;inset:0;background:rgba(15,18,35,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px 16px;overflow:auto;font-family:Cairo,system-ui,sans-serif;direction:rtl}'
+    + '.pmx{background:#fff;border-radius:18px;width:100%;max-width:860px;box-shadow:0 30px 80px rgba(15,18,35,.28);overflow:hidden}'
+    + '.pmx-h{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:14px 22px 10px;border-bottom:1px solid #EEF0F6}'
+    + '.pmx-h h3{margin:0;font-size:16px;font-weight:800;color:#151827}'
+    + '.pmx-h p{margin:5px 0 0;font-size:12px;font-weight:700;color:#7A8095}'
+    + '.pmx-x{border:0;background:#F4F5FA;color:#5B6178;width:30px;height:30px;border-radius:9px;font-size:15px;cursor:pointer;line-height:1}'
+    + '.pmx-b{padding:6px 22px 4px;display:flex;gap:22px;align-items:flex-start}'
+    + '.pmx-col{flex:1 1 0;min-width:0}'
+    + '.pmx-g{padding:7px 0 0}'
+    + '.pmx-gt{font-size:10.5px;font-weight:800;color:#8A90A6;margin-bottom:5px}'
+    + '.pmx-i{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;border:1px solid #EDEFF5;border-radius:10px;margin-bottom:5px;background:#fff;cursor:pointer}'
+    + '.pmx-i:hover{border-color:#C9CBF7;background:#FBFBFF}'
+    + '.pmx-i b{font-size:12px;font-weight:800;color:#1B2033}'
+    + '.pmx-i .st{font-size:10px;font-weight:800;border-radius:999px;padding:3px 8px;white-space:nowrap}'
+    + '.pmx-on{background:#E9F9F0;color:#0E7A48}.pmx-off{background:#F1F2F8;color:#6B7188}.pmx-fix{background:#EEF0FF;color:#4B45C6}'
+    + '.pmx-f{padding:10px 22px 12px;border-top:1px solid #EEF0F6;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#FCFCFE}'
+    + '.pmx-f span{font-size:11.5px;font-weight:700;color:#7A8095}'
+    /* كارت المعاينة */
+    + '.pv{border-radius:16px;padding:18px 20px;background:linear-gradient(150deg,#1E1B4B 0%,#241E5E 55%,#2B2270 100%);color:#fff;position:relative;overflow:hidden}'
+    + '.pv .lbl{font-size:10px;font-weight:700;color:rgba(255,255,255,.55)}'
+    + '.pv .big{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-top:2px}'
+    + '.pv .prow{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.09)}'
+    + '.pv .prow b{font-size:17px;font-weight:800;color:#6EE7B7}'
+    + '.pv .tri{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.09)}'
+    + '.pv .tri>div,.pv .wg>div{padding:0 10px;border-left:1px solid rgba(255,255,255,.08)}'
+    + '.pv .tri>div:first-child,.pv .wg>div:first-child{padding-right:0}'
+    + '.pv b.v{display:block;font-size:13.5px;font-weight:800;white-space:nowrap}'
+    + '.pv span.k{display:block;font-size:9.5px;font-weight:700;color:rgba(255,255,255,.5);margin-top:2px;white-space:nowrap}'
+    + '.pv .wg{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.09)}'
+    + '.pv .new{outline:3px dashed #F59E0B;outline-offset:6px;border-radius:11px}'
+    + '.pv .newtag{position:absolute;top:10px;left:10px;background:#F59E0B;color:#20160A;font-size:10px;font-weight:800;padding:3px 8px;border-radius:7px}'
+    + '.pvnote{font-size:11px;font-weight:700;color:#7A8095;margin-top:8px}';
+    document.head.appendChild(s);
+  }
+
+  function keysOf(c){ return Array.isArray(c.home_widgets) ? c.home_widgets.slice() : []; }
+
+  window.pmxOpenLibrary = function(companyId){
+    css();
+    var c = (DB.companies || []).filter(function(x){ return x.id === companyId; })[0];
+    if (!c) return;
+    var cur = keysOf(c);
+    var html = '<div class="pmx-bg"><div class="pmx"><div class="pmx-h"><div><h3>مكتبة البنود</h3>'
+      + '<p>' + esc(c.name) + ' — اختار البند، شوفه على كارت الشركة بأرقامها، وبعدين فعّله.</p></div>'
+      + '<button class="pmx-x" type="button">×</button></div><div class="pmx-b">';
+    [0,1].forEach(function(ci){
+      html += '<div class="pmx-col">';
+      (ci === 0 ? GROUPS.slice(0,3) : GROUPS.slice(3)).forEach(function(g){
+        html += '<div class="pmx-g"><div class="pmx-gt">' + g.t + '</div>';
+        g.items.forEach(function(it){
+          var st = it.always ? '<span class="st pmx-fix">دايم على الكارت</span>'
+                 : (cur.indexOf(it.k) >= 0 || (it.fixed && !cur.length)) ? '<span class="st pmx-on">مضاف</span>'
+                 : '<span class="st pmx-off">جاهز</span>';
+          html += '<div class="pmx-i" data-k="' + it.k + '"><b>' + it.l + '</b>' + st + '</div>';
+        });
+        html += '</div>';
+      });
+      html += '</div>';
+    });
+    html += '</div><div class="pmx-f"><span>مفيش أي حاجة بتتكتب على الشركة قبل ما تدوس تفعيل.</span>'
+      + '<button class="pmx-btn" type="button" id="pmxPickBtn" disabled>اختار بند الأول</button></div></div></div>';
+    var w = document.createElement('div'); w.id = 'pmxRoot'; w.innerHTML = html;
+    document.body.appendChild(w);
+    w.querySelector('.pmx-x').onclick = function(){ w.remove(); };
+    var picked = null;
+    w.querySelectorAll('.pmx-i').forEach(function(row){
+      row.onclick = function(){
+        w.querySelectorAll('.pmx-i').forEach(function(r){ r.style.borderColor = '#EDEFF5'; r.style.background = '#fff'; });
+        row.style.borderColor = '#4F46E5'; row.style.background = '#F7F7FF';
+        picked = row.getAttribute('data-k');
+        var b = document.getElementById('pmxPickBtn');
+        b.disabled = false;
+        b.textContent = 'معاينة على كارت الشركة';
+        b.onclick = function(){ w.remove(); pmxPreview(companyId, picked); };
+      };
+    });
+  };
+
+  window.pmxPreview = async function(companyId, key){
+    css();
+    var c = (DB.companies || []).filter(function(x){ return x.id === companyId; })[0];
+    var box = document.getElementById('pmxPrev');
+    if (!c || !box) return;
+    box.innerHTML = '<p class="fineprint">بجيب أرقام الشركة…</p>';
+    var d = null;
+    try {
+      var r = await sb.rpc('company_card_metrics', { p_company: companyId });
+      if (!r.error && r.data) d = r.data;
+    } catch(e) {}
+    if (!d) { box.innerHTML = '<p class="fineprint" style="color:#B4322F">مقدرتش أقرا أرقام الشركة.</p>'; return; }
+    var it = ALL.filter(function(x){ return x.k === key; })[0] || {k:key, l:key};
+    var isNew = FIXED.indexOf(key) < 0;
+    var cell = '<div' + (isNew ? ' class="new"' : '') + '><b class="v">' + valueOf(key, d) + '</b><span class="k">' + labelOf(key, d) + '</span></div>';
+    var html = '<div style="margin-top:10px;position:relative"><div class="pv">'
+      + '<span class="newtag">البند الجديد</span>'
+      + '<div class="lbl">النقدية المتاحة</div><div class="big">' + money(Number(d.cash||0)) + '</div>'
+      + '<div class="prow"><div><span class="k" style="display:block;font-size:9.5px;font-weight:700;color:rgba(255,255,255,.5)">صافي الربح لحد دلوقتي</span></div><b>' + money(Number(d.profit_total||0)) + '</b></div>'
+      + '<div class="tri">'
+        + '<div><b class="v">' + money(Number(d.net||0)) + '</b><span class="k">صافي الوضع</span></div>'
+        + '<div><b class="v">' + ((d.runway === null || d.runway === undefined) ? '-' : d.runway + ' شهر') + '</b><span class="k">العمر النقدي</span></div>'
+        + '<div><b class="v">' + money(Number(d.inv_value||0)) + '</b><span class="k">قيمة المخزون</span></div>'
+      + '</div>'
+      + (isNew ? '<div class="wg">' + cell + '</div>' : '<div class="wg"><div style="border:0;padding:0">' + '<b class="v">' + valueOf(key, d) + '</b><span class="k">' + labelOf(key, d) + '</span>' + '</div></div>')
+      + '</div>'
+      + '<p class="pvnote">دي أرقام ' + esc(c.name) + ' الحقيقية من قاعدة البيانات، مش عيّنة.</p>'
+      + '<div class="drawer-actions" style="margin-top:10px">'
+      + '<button type="button" class="btn sm primary" id="pmxAct">تفعيل «' + it.l + '» على ' + esc(c.name) + '</button>'
+      + '<button type="button" class="btn sm ghost" id="pmxCancel">إلغاء</button></div></div>';
+    box.innerHTML = html;
+    document.getElementById('pmxCancel').onclick = function(){ box.innerHTML = ''; };
+    document.getElementById('pmxAct').onclick = function(){ pmxActivate(companyId, key); };
+  };
+
+  window.pmxActivate = async function(companyId, key){
+    var c = (DB.companies || []).filter(function(x){ return x.id === companyId; })[0];
+    if (!c) return;
+    var cur = keysOf(c);
+    var next = cur.slice();
+    if (FIXED.indexOf(key) < 0 && next.indexOf(key) < 0) next.push(key);
+    var box = document.getElementById('pmxPrev');
+    if (box) box.innerHTML = '<p class="fineprint">بفعّل…</p>';
+    try {
+      /* خطوة واحدة في الداتابيز: الباقة والحدود وقائمة البنود وسطر السجل، كلها أو ولا حاجة */
+      var r1 = await sb.rpc('activate_plan_bond', { p_company: companyId, p_bond: (FIXED.indexOf(key) < 0 ? key : null) });
+      if (r1.error) throw new Error(r1.error.message);
+      if (typeof refreshData === 'function') await refreshData();
+      if (typeof renderAll === 'function') renderAll();
+      openDrawer(companyId);
+      if (typeof toast === 'function') toast('اتفعّل «' + (ALL.filter(function(x){return x.k===key;})[0]||{l:key}).l + '» على ' + c.name);
+    } catch(e) {
+      if (box) box.innerHTML = '<p class="fineprint" style="color:#B4322F">' + esc(e.message) + '</p>';
+    }
+  };
+
+  window.pmxMountBonds = function(companyId){
+    var c = (DB.companies || []).filter(function(x){ return x.id === companyId; })[0];
+    var body = document.getElementById('drawerBody');
+    if (!c || !body) return;
+    var old = document.getElementById('pmxBonds'); if (old) old.remove();
+    var cur = keysOf(c);
+    var sec = document.createElement('div');
+    sec.className = 'dsec'; sec.id = 'pmxBonds';
+    sec.innerHTML = '<div class="dsec-head"><h3>بنود الكارت</h3>'
+      + '<span class="cell-sub">' + (c.plan_tier === 'pro_max' ? 'برو ماكس' : 'الباقة الحالية') + ' · ' + cur.length + ' بند</span></div>'
+      + (cur.length
+          ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px">' + cur.map(function(k){
+              var it = ALL.filter(function(x){ return x.k === k; })[0];
+              return '<span class="badge normal">' + esc(it ? it.l : k) + '</span>';
+            }).join('') + '</div>'
+          : '<p class="fineprint" style="margin:6px 0 10px">مفيش بنود مضافة. الكارت دلوقتي زي ما هو: أربع خانات ثابتة.</p>')
+      + '<div class="drawer-actions"><button type="button" class="btn sm primary" id="pmxAddBond">إضافة بند</button></div>'
+      + '<div id="pmxUndo"></div>'
+      + '<div id="pmxPrev"></div>';
+    body.insertBefore(sec, body.firstChild);
+    document.getElementById('pmxAddBond').onclick = function(){ pmxOpenLibrary(companyId); };
+    pmxRenderUndo(companyId);
+  };
+
+  window.pmxRenderUndo = async function(companyId){
+    var box = document.getElementById('pmxUndo');
+    if (!box) return;
+    box.innerHTML = '';
+    var st = null;
+    try {
+      var r = await sb.rpc('company_activation_state', { p_company: companyId });
+      if (!r.error) st = r.data;
+    } catch(e) {}
+    if (!st || !st.active) return;
+    var when = st.applied_at ? new Date(st.applied_at).toLocaleString('ar-EG-u-nu-latn', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+    box.innerHTML = '<div class="banner warn" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 10px">'
+      + '<div><b style="font-size:12px">برو ماكس مفعّل على الشركة دي</b>'
+      + '<p class="fineprint" style="margin:3px 0 0">من ' + esc(when) + ' · الإلغاء بيرجع الباقة والحدود وقائمة البنود زي ما كانت قبل التفعيل.</p></div>'
+      + '<button type="button" class="btn sm danger" id="pmxUndoBtn">إلغاء التفعيل</button></div>';
+    var b = document.getElementById('pmxUndoBtn');
+    if (b) b.onclick = function(){ pmxUndo(companyId); };
+  };
+
+  window.pmxUndo = async function(companyId){
+    var c = (DB.companies || []).filter(function(x){ return x.id === companyId; })[0];
+    var ok = window.confirm('إلغاء التفعيل على ' + (c ? c.name : 'الشركة') + '؟\nهترجع الباقة والحدود وقائمة البنود زي ما كانت قبل التفعيل.');
+    if (!ok) return;
+    var box = document.getElementById('pmxUndo');
+    if (box) box.innerHTML = '<p class="fineprint">بلغي التفعيل…</p>';
+    try {
+      var r = await sb.rpc('deactivate_plan_bond', { p_company: companyId });
+      if (r.error) throw new Error(r.error.message);
+      if (typeof refreshData === 'function') await refreshData();
+      if (typeof renderAll === 'function') renderAll();
+      openDrawer(companyId);
+      if (typeof toast === 'function') toast('اتلغى التفعيل على ' + (c ? c.name : 'الشركة'));
+    } catch(e) {
+      var b2 = document.getElementById('pmxUndo');
+      if (b2) b2.innerHTML = '<p class="fineprint" style="color:#B4322F">' + esc(e.message) + '</p>';
+    }
+  };
+
+  /* ربط اللوحة: القسم بيتحط أول الدروار كل مرة يتفتح */
+  function hook(){
+    if (typeof openDrawer !== 'function') { setTimeout(hook, 400); return; }
+    if (window.__pmxHooked) return;
+    window.__pmxHooked = true;
+    var orig = openDrawer;
+    window.openDrawer = function(id){ orig(id); try { pmxMountBonds(id); } catch(e) {} };
+  }
+  if (document.readyState === 'complete' || document.readyState === 'interactive') hook();
+  else document.addEventListener('DOMContentLoaded', hook);
+})();
+
+</script>
 </body>
 </html>
