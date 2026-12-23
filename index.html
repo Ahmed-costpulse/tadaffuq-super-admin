@@ -2284,6 +2284,44 @@ function openPay(arg) {
 }
 
 /* ---------- إدارة الاشتراك ---------- */
+/* ---------- مفتاح «ثروتي» على مستوى الحساب ---------- */
+function wealthChoiceRow() {
+  return '<div class="choice-row" id="mgWealthRow">' +
+    [['on', 'مفتوح', 'يفتح حتى لو مش برو ماكس'], ['off', 'مقفول', 'يقفل حتى لو برو ماكس'], ['plan', 'امشي على الخطة', 'حسب الباقة']]
+      .map(x => '<button type="button" class="choice" data-wealth="' + x[0] + '"><strong>' + x[1] + '</strong><span>' + x[2] + '</span></button>').join('') +
+    '</div><div class="modal-note" id="mgWealthNote">جاري القراءة…</div>';
+}
+function openWealth(email) {
+  openModal('ثروتي · ' + email,
+    '<div class="field"><label>مفتاح «ثروتي» لهذا الحساب</label>' + wealthChoiceRow() + '</div>' +
+    '<div class="modal-note">المفتاح بيتجاوز الباقة في الاتجاهين: «مفتوح» بيفتح التاب لأي حساب، و«مقفول» بيقفله حتى لو الحساب على برو ماكس. «امشي على الخطة» بيمسح التجاوز.</div>',
+    '<button type="button" class="btn ghost" data-act="close-modal">رجوع</button>');
+  document.querySelectorAll('#mgWealthRow [data-wealth]').forEach(b => { b.onclick = () => setWealth(email, b.dataset.wealth); });
+  loadWealth(email);
+}
+async function loadWealth(email) {
+  const note = document.getElementById('mgWealthNote');
+  try {
+    const r = await sb.rpc('admin_get_wealth_override', { p_email: email });
+    const v = (!r.error && typeof r.data === 'boolean') ? r.data : null;
+    const cur = v === true ? 'on' : (v === false ? 'off' : 'plan');
+    document.querySelectorAll('#mgWealthRow [data-wealth]').forEach(b => b.classList.toggle('on', b.dataset.wealth === cur));
+    if (note) note.textContent = v === true ? 'مفتوح بالقوة — بيتجاوز الباقة.' : (v === false ? 'مقفول بالقوة — حتى لو الحساب على برو ماكس.' : 'ماشي على الباقة (الافتراضي).');
+  } catch (e) {
+    if (note) note.textContent = 'مش قادر أقرا الحالة: ' + e.message;
+  }
+}
+async function setWealth(email, val) {
+  const on = val === 'on' ? true : (val === 'off' ? false : null);
+  try {
+    must(await sb.rpc('admin_set_wealth_override', { p_email: email, p_on: on }), 'setWealth');
+    toast('اتحفظ مفتاح «ثروتي»');
+    loadWealth(email);
+  } catch (e) {
+    toast('ما اتحفظش: ' + e.message);
+  }
+}
+
 function openManage(id) {
   const s = findSub(id); if (!s) return;
   const c = companyByEmail(s.account_email);
@@ -2316,7 +2354,8 @@ function openManage(id) {
       '<label class="confirm-line"><input type="checkbox" id="mgLimit" ' + (pick.applyLimit ? 'checked' : '') + '> <span>حدّث حد الأنشطة لـ ' + nextLimit + ' مع تغيير الباقة</span></label>' +
       (raises ? '<label class="confirm-line"><input type="checkbox" id="mgDevices" ' + (pick.applyDevices ? 'checked' : '') + '> <span>اضبط أجهزة الاشتراك على ' + PLANS[pick.plan].devicesTotal + '</span></label>' : '') +
       (lowers ? '<div class="modal-note danger">الباقة دي أقل من حد الأنشطة الحالي (' + currentLimit + '). لو شيلت العلامة، الحد هيفضل ' + currentLimit + ' زي ما هو ومش هيتغير من غير موافقتك.</div>' : '') +
-      '<div class="modal-note">حد الموبايلات بيرتفع بس ومش بينزل، ومش بيوقف أي موبايل شغال. تغيير الباقة مش بيعمل أي تحصيل.</div>';
+      '<div class="modal-note">حد الموبايلات بيرتفع بس ومش بينزل، ومش بيوقف أي موبايل شغال. تغيير الباقة مش بيعمل أي تحصيل.</div>'
+      + '<button type="button" class="btn ghost" id="mgWealth" style="margin-top:14px">مفتاح «ثروتي» للحساب ده</button>';
   };
 
   openModal('إدارة اشتراك · ' + (c ? c.name : s.account_email), body(),
@@ -2338,6 +2377,7 @@ function openManage(id) {
     });
     if ($('mgLimit')) $('mgLimit').onchange = e => { pick.applyLimit = e.target.checked; };
     if ($('mgDevices')) $('mgDevices').onchange = e => { pick.applyDevices = e.target.checked; };
+    if ($('mgWealth')) $('mgWealth').onclick = () => openWealth(s.account_email);
   };
   bind();
 
@@ -3161,7 +3201,29 @@ async function start() {
     if (window.__pmxHooked) return;
     window.__pmxHooked = true;
     var orig = openDrawer;
-    window.openDrawer = function(id){ orig(id); try { pmxMountBonds(id); } catch(e) {} };
+  window.pmxMountWealth = function(companyId){
+    var c = (DB.companies || []).filter(function(x){ return x.id === companyId; })[0];
+    var body = document.getElementById('drawerBody');
+    if (!c || !body) return;
+    var old = document.getElementById('pmxWealth'); if (old) old.remove();
+    var sec = document.createElement('div');
+    sec.className = 'dsec'; sec.id = 'pmxWealth';
+    sec.innerHTML = '<div class="dsec-head"><h3>ثروتي</h3><span class="cell-sub">مفتاح الحساب</span></div>'
+      + '<div class="drawer-actions"><button type="button" class="btn sm ghost" id="pmxWealthBtn">مفتاح «ثروتي» للحساب ده</button></div>'
+      + '<p class="fineprint" style="margin-top:8px">يفتح أو يقفل تاب «ثروتي» للحساب ده — بيتجاوز الباقة في الاتجاهين.</p>';
+    body.appendChild(sec);
+    var b = document.getElementById('pmxWealthBtn');
+    if (b) b.onclick = function(){ openWealth(c.account_email); };
+  };
+  (function(){
+    var body = document.getElementById('drawerBody');
+    if (!body || !window.MutationObserver) return;
+    new MutationObserver(function(){
+      try { if (state && state.drawerCompany) pmxMountWealth(state.drawerCompany); } catch (e) {}
+    }).observe(body, { childList: true });
+  })();
+
+    window.openDrawer = function(id){ orig(id); try { pmxMountBonds(id); pmxMountWealth(id); } catch(e) {} };
   }
   if (document.readyState === 'complete' || document.readyState === 'interactive') hook();
   else document.addEventListener('DOMContentLoaded', hook);
