@@ -478,6 +478,11 @@ input, select, textarea { font-family: inherit; font-size: 14px; color: var(--in
         <span class="lbl"><span class="lbl-full">العملاء</span><span class="lbl-short">العملاء</span></span>
         <span class="nav-badge" id="navCustCount">0</span>
       </button>
+      <button type="button" class="nav-item" data-view="accounts">
+        <svg viewBox="0 0 24 24" class="ic"><path d="M12 2 4 6v6c0 5 3.4 9.3 8 10 4.6-.7 8-5 8-10V6l-8-4Zm-1 13-3-3 1.4-1.4L11 12.2l3.6-3.6L16 10l-5 5Z"/></svg>
+        <span class="lbl"><span class="lbl-full">الحسابات المستنية</span><span class="lbl-short">مستنية</span></span>
+        <span class="nav-badge hidden" id="navPendCount">0</span>
+      </button>
       <button type="button" class="nav-item" data-view="seats">
         <svg viewBox="0 0 24 24" class="ic"><path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.7 0-5 1.3-5 3v3h10v-3c0-1.7-2.3-3-5-3Zm8 0c-.7 0-1.4.1-2 .3 1.2.8 2 1.9 2 3.2V19h5v-3c0-1.7-2.3-3-5-3Z"/></svg>
         <span class="lbl"><span class="lbl-full">المقاعد</span><span class="lbl-short">مقاعد</span></span>
@@ -635,6 +640,37 @@ input, select, textarea { font-family: inherit; font-size: 14px; color: var(--in
           <div class="empty hidden" id="customersEmpty">لا توجد نتائج مطابقة للبحث.</div>
         </div>
         <p class="fineprint">الأنشطة والمقاعد والأجهزة كلها من نفس بيانات لوحة اليوم · المعاينة بتقرأها بنفس الأسماء والأعمدة.</p>
+      </section>
+
+      <!-- ============ ACCOUNTS PENDING ============ -->
+      <section class="view hidden" id="view-accounts">
+        <div class="toolbar">
+          <div class="seg" id="pendFilter">
+            <button type="button" class="seg-btn active" data-f="pending">مستنية التفعيل</button>
+            <button type="button" class="seg-btn" data-f="all">كل الحسابات</button>
+          </div>
+          <div class="spacer"></div>
+          <button type="button" class="btn ghost" id="pendRefresh">تحديث</button>
+        </div>
+
+        <div class="card flush">
+          <div class="table-scroll">
+            <table class="tbl" id="pendTable">
+              <thead>
+                <tr>
+                  <th>البريد</th>
+                  <th>تاريخ التسجيل</th>
+                  <th>أنشطة</th>
+                  <th>الحالة</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="pendBody"></tbody>
+            </table>
+          </div>
+          <div class="empty hidden" id="pendEmpty">مفيش حسابات مستنية دلوقتي.</div>
+        </div>
+        <p class="fineprint">الحساب المستني مبيقدرش يعمل نشاط ولا يدخل المنصة — المنع على السيرفر. أول ما تضغط «تفعيل» بيدخل عادي.</p>
       </section>
 
       <!-- ============ SEATS ============ -->
@@ -1241,6 +1277,7 @@ DB.devices.push({ id: 'd14', company_id: 'c11', device_id: 'dev-m44j', device_la
 const VIEW_META = {
   overview:      { title: 'نظرة عامة', sub: 'كل عملاء تدفق واشتراكاتهم في مكان واحد' },
   customers:     { title: 'العملاء', sub: 'شركات، مقاعد، أجهزة، وحد الأنشطة' },
+  accounts:      { title: 'الحسابات المستنية', sub: 'حسابات جديدة مستنية موافقتك — مفيش حد بيدخل المنصة قبل التفعيل' },
   seats:         { title: 'المقاعد', sub: 'كل مقعد في المنصة، الشركة والدور والحالة' },
   devices:       { title: 'الأجهزة', sub: 'كل جهاز، شركته وحسابه وحالته' },
   subscriptions: { title: 'الاشتراكات', sub: 'باقة كل حساب ودورتها وتاريخ تجديدها' },
@@ -1256,6 +1293,7 @@ function go(view) {
   if (el) el.classList.remove('hidden');
   $('viewTitle').textContent = VIEW_META[view].title;
   $('viewSub').textContent = VIEW_META[view].sub;
+  if (view === 'accounts') { try { loadPendingAccounts(); } catch (e) {} }
   window.scrollTo({ top: 0 });
   try { history.replaceState(null, '', '#' + view); } catch (e) {}
 }
@@ -2888,11 +2926,96 @@ async function start() {
     if ($('retryLoad')) $('retryLoad').onclick = async () => { closeModal(); await start(); };
   }
   renderAll();
+  try { await loadPendingAccounts(); } catch (e) {}
   const h = String(location.hash || '').replace('#', '');
   const [view, id] = h.split('/');
   go(VIEW_META[view] ? view : 'overview');
   if (id) openDrawer(id);
 }
+
+/* ---------- الحسابات المستنية ---------- */
+let PEND_ROWS = [], PEND_FILTER = 'pending';
+function fmtDay(v) {
+  if (!v) return '—';
+  try { return new Date(v).toLocaleDateString('ar-EG-u-nu-latn', { day: '2-digit', month: 'short', year: 'numeric' }); }
+  catch (e) { return String(v).slice(0, 10); }
+}
+async function loadPendingAccounts() {
+  const body = $('pendBody');
+  if (!body) return;
+  body.innerHTML = '<tr><td colspan="5" class="nowrap">بيتحمّل…</td></tr>';
+  try {
+    const r = await sb.rpc('admin_pending_accounts');
+    if (r.error) throw r.error;
+    PEND_ROWS = Array.isArray(r.data) ? r.data : [];
+  } catch (e) {
+    PEND_ROWS = [];
+    body.innerHTML = '<tr><td colspan="5" class="nowrap">' + esc(e.message || 'تعذر التحميل') + '</td></tr>';
+    const pe = $('pendEmpty'); if (pe) pe.classList.add('hidden');
+    return;
+  }
+  const pend = PEND_ROWS.filter(function (x) { return x && x.status !== 'approved'; });
+  const badge = $('navPendCount');
+  if (badge) { badge.textContent = String(pend.length); badge.classList.toggle('hidden', pend.length === 0); }
+  renderPendingAccounts();
+}
+function renderPendingAccounts() {
+  const body = $('pendBody');
+  if (!body) return;
+  const list = (PEND_FILTER === 'pending')
+    ? PEND_ROWS.filter(function (x) { return x && x.status !== 'approved'; })
+    : PEND_ROWS.slice();
+  list.sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
+  body.innerHTML = list.map(function (x) {
+    const st = String(x.status || 'pending');
+    const badgeCls = st === 'approved' ? 'ok' : (st === 'rejected' ? 'violation' : 'warn');
+    const stAr = st === 'approved' ? 'مفعّل' : (st === 'rejected' ? 'مرفوض' : 'مستني تفعيل');
+    const acts = (st === 'approved')
+      ? '<button type="button" class="btn sm ghost" data-act="reject" data-id="' + esc(String(x.user_id)) + '">إيقاف</button>'
+      : '<div class="row-actions">'
+        + '<button type="button" class="btn sm ok" data-act="approve" data-id="' + esc(String(x.user_id)) + '">تفعيل</button>'
+        + '<button type="button" class="btn sm ghost" data-act="reject" data-id="' + esc(String(x.user_id)) + '">رفض</button>'
+        + '</div>';
+    return '<tr>'
+      + '<td data-label="البريد"><span class="mono">' + esc(String(x.email || '')) + '</span></td>'
+      + '<td data-label="تاريخ التسجيل" class="nowrap">' + esc(fmtDay(x.created_at)) + '</td>'
+      + '<td data-label="أنشطة" class="nowrap">' + esc(String(x.companies == null ? 0 : x.companies)) + '</td>'
+      + '<td data-label="الحالة"><span class="badge ' + badgeCls + '">' + esc(stAr) + '</span></td>'
+      + '<td data-label="إجراء">' + acts + '</td>'
+      + '</tr>';
+  }).join('');
+  const pe = $('pendEmpty');
+  if (pe) pe.classList.toggle('hidden', list.length > 0);
+}
+async function setAccountApproval(uid, approve) {
+  if (!uid) return;
+  try {
+    const r = await sb.rpc('admin_approve_account', { p_user: uid, p_approve: !!approve });
+    if (r.error) throw r.error;
+    toast(approve ? 'الحساب اتفعّل' : 'الحساب اترفض');
+    await loadPendingAccounts();
+  } catch (e) {
+    toast('تعذر التنفيذ: ' + (e.message || 'خطأ'));
+  }
+}
+document.addEventListener('click', function (ev) {
+  const b = ev.target.closest('[data-act]');
+  if (!b) return;
+  if (b.dataset.act === 'approve') { ev.preventDefault(); setAccountApproval(b.dataset.id, true); }
+  if (b.dataset.act === 'reject') { ev.preventDefault(); setAccountApproval(b.dataset.id, false); }
+});
+(function () {
+  const rf = $('pendRefresh');
+  if (rf) rf.addEventListener('click', function () { loadPendingAccounts(); });
+  const pf = $('pendFilter');
+  if (pf) pf.querySelectorAll('button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      pf.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === btn); });
+      PEND_FILTER = btn.dataset.f || 'pending';
+      renderPendingAccounts();
+    });
+  });
+})();
 
 (async function boot() {
   applyMode();
