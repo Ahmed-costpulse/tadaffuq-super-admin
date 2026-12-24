@@ -1444,6 +1444,7 @@ function renderCustomers() {
       '<td data-label="التجديد">' + (s && s.status !== 'canceled' ? '<div>' + fmtDate(s.period_end) + '</div><div class="cell-sub">' + (renewIn >= 0 ? 'بعد ' + renewIn + ' يوم' : 'متأخر ' + Math.abs(renewIn) + ' يوم') + '</div>' : '·') + '</td>' +
       '<td><div class="row-actions">' +
         (s ? '' : '<button type="button" class="btn sm ok" data-act="pay" data-id="' + esc(c.account_email) + '">تفعيل بدفعة</button>') +
+        '<button type="button" class="btn sm ' + (c.is_active ? 'danger' : 'ok') + '" data-act="toggle-company" data-id="' + c.id + '">' + (c.is_active ? 'إيقاف الشركة' : 'تفعيل الشركة') + '</button>' +
         '<button type="button" class="btn sm ghost" data-act="open" data-id="' + c.id + '">تفاصيل</button></div></td>' +
       '</tr>';
   }).join('');
@@ -2676,7 +2677,7 @@ document.addEventListener('click', async ev => {
   if (act === 'toggle-company') {
     const c = company(id);
     const done = await run(() => repo.setCompanyActive(id, !c.is_active), (c.is_active ? 'إيقاف' : 'تفعيل') + ' شركة ' + c.name);
-    if (done) openDrawer(id);
+    if (done) { if (state.drawerCompany) { openDrawer(id); } else { await refreshData(); renderAll(); } }
     return;
   }
   if (act === 'delete-company') { openDelete(id); return; }
